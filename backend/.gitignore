@@ -26,3 +26,7 @@ config.yaml
 
 # History RAG data
 .history-rag/
+
+# DeerFlow data
+.deer-flow/
+.module1-data/

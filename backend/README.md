@@ -364,3 +364,10 @@ Qdrant clients and embedding models are reused by effective configuration; task-
 `GET /api/knowledge/docs/{filename}/outline` reads PDF bookmarks and contents-page samples. It returns chapter titles, hierarchy, printed page numbers, and verified PDF page numbers. An absent page mapping stays null. Global file listing also accepts `include_descendants` when browsing a folder and its children.
 
 Production environment files are not versioned. Code releases retain server-specific model settings, credentials, database mounts, knowledge files, and LangGraph checkpoints.
+
+
+## Nexent 模块一嵌入接口
+
+Gateway 将模块一的 29 个工具接口挂载在 `/api/module1`。原有入库、解析、编目、检索及原文定位通过进程内请求调用本项目 `/api/knowledge`，新增的核验、表格和版本数据存储在模块一 SQLite。运行 Gateway 后访问 `/api/module1/openapi.json`，在 Nexent 的 API-to-MCP 中使用模块一 `openapi.json`，Service URL 填入对 Nexent 可达的 Gateway `/api/module1` 地址。模块一的 SKILL.md 仍需另行导入 Nexent。
+
+审计数据默认位于 `backend/.module1-data/module1.sqlite3`，生产环境通过 `MODULE1_DB` 指向持久化存储。扫描表格自动恢复、修订值同步检索索引和前端高亮尚未完成。验证：`python -m unittest discover -s backend/tests -p test_module1_embedded.py -q`。

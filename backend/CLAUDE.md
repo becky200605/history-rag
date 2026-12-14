@@ -439,3 +439,7 @@ src/community/fiscal_knowledge 提供来源适配、三个结构化生成阶段�
 只读接口使用独立的 FISCAL_READ_TOKEN。图路径从当前或指定的发布快照取边，正文由既有全局检索器按两份文献过滤。财政证据测试包括 tests/test_fiscal_evidence.py。
 
 财政史前端的版本和实体列表由受读凭据保护的 /api/b/v1/browse 提供。Nexent OpenAPI 仍只暴露两个工具。模型 CLI 的 --audit-file 将原始输出、提示和校验信息写到独立本地文件。
+
+## Nexent module-one integration
+
+`src/gateway/app.py` mounts `src/gateway/module1/main.py` under `/api/module1`. Its `original.py` calls the existing knowledge routes via `httpx.ASGITransport` on the enclosing Gateway application. New audit assets use SQLite at `MODULE1_DB` (default `backend/.module1-data/module1.sqlite3`). Keep the 29 operation IDs stable and regenerate `src/gateway/module1/openapi.json` with `python -m src.gateway.module1.export_openapi` after contract changes. Update README and CLAUDE.md together. Regression: `python -m unittest discover -s tests -p test_module1_embedded.py -q`.

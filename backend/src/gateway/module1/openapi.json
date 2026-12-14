@@ -1978,7 +1978,7 @@
             ],
             "title": "Publisher"
           },
-          "publication_year": {
+          "language_hint": {
             "anyOf": [
               {
                 "type": "string"
@@ -1987,9 +1987,9 @@
                 "type": "null"
               }
             ],
-            "title": "Publication Year"
+            "title": "Language Hint"
           },
-          "coverage_period": {
+          "layout_hint": {
             "anyOf": [
               {
                 "type": "string"
@@ -1998,9 +1998,21 @@
                 "type": "null"
               }
             ],
-            "title": "Coverage Period"
+            "title": "Layout Hint"
+          },
+          "document_type_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type Hint"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "filename"

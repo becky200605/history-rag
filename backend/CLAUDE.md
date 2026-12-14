@@ -443,3 +443,5 @@ src/community/fiscal_knowledge 提供来源适配、三个结构化生成阶段�
 ## Nexent module-one integration
 
 `src/gateway/app.py` mounts `src/gateway/module1/main.py` under `/api/module1`. Its `original.py` calls the existing knowledge routes via `httpx.ASGITransport` on the enclosing Gateway application. New audit assets use SQLite at `MODULE1_DB` (default `backend/.module1-data/module1.sqlite3`). Keep the 29 operation IDs stable and regenerate `src/gateway/module1/openapi.json` with `python -m src.gateway.module1.export_openapi` after contract changes. Update README and CLAUDE.md together. Regression: `python -m unittest discover -s tests -p test_module1_embedded.py -q`.
+
+The 29-operation OpenAPI contract is schema-checked; it is not equivalent to a full gateway/Nexent integration test. Unit tests cover in-process route dispatch and selected new-asset workflows. Preserve this distinction in documentation and release notes.

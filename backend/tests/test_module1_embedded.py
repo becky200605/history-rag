@@ -55,6 +55,29 @@ class ModuleOneEmbeddedTests(unittest.TestCase):
         with self.assertRaises(Exception):
             asyncio.run(gateway("GET", "/debug/books"))
 
+    def test_new_assets_record_quality_and_versions(self):
+        client = TestClient(module_app)
+        source = {"document_id": "doc-1", "page": 3}
+        created = client.post("/tables/structure", json={
+            "document_id": "doc-1", "title": "收入", "source": source, "actor": "reviewer",
+            "cells": [{"cell_id": "a", "row": 0, "column": 0, "raw": "120", "source": source}]}).json()
+        table_id = created["asset_id"]
+        self.assertEqual(1, len(client.post("/quality/issues", json={
+            "document_id": "doc-1"}).json()["issues"]))
+        self.assertEqual(200, client.post("/cells/semantics", json={
+            "table_id": table_id, "cell_id": "a", "state": "value",
+            "recognized": "120", "source": source, "actor": "reviewer"}).status_code)
+        context = client.post("/tables/cell-context", json={
+            "table_id": table_id, "cell_id": "a"}).json()
+        self.assertEqual("120", context["cell"]["raw"])
+        self.assertEqual(1, len(context["cell_semantics"]))
+        self.assertEqual(200, client.post("/assets/version", json={
+            "asset_id": table_id, "version": 1}).status_code)
+        self.assertEqual(200, client.post("/assets/dual-value", json={
+            "field": "year", "original": "民国二十五年", "normalized_candidate": "1936",
+            "conversion_rule": "民国纪年加 1911", "confirmed": True,
+            "source": source, "actor": "reviewer"}).status_code)
+
 
 if __name__ == "__main__":
     unittest.main()

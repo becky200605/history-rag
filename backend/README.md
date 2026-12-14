@@ -371,3 +371,7 @@ Production environment files are not versioned. Code releases retain server-spec
 Gateway 将模块一的 29 个工具接口挂载在 `/api/module1`。原有入库、解析、编目、检索及原文定位通过进程内请求调用本项目 `/api/knowledge`，新增的核验、表格和版本数据存储在模块一 SQLite。运行 Gateway 后访问 `/api/module1/openapi.json`，在 Nexent 的 API-to-MCP 中使用模块一 `openapi.json`，Service URL 填入对 Nexent 可达的 Gateway `/api/module1` 地址。模块一的 SKILL.md 仍需另行导入 Nexent。
 
 审计数据默认位于 `backend/.module1-data/module1.sqlite3`，生产环境通过 `MODULE1_DB` 指向持久化存储。扫描表格自动恢复、修订值同步检索索引和前端高亮尚未完成。验证：`python -m unittest discover -s backend/tests -p test_module1_embedded.py -q`。
+
+### 联调状态（2026-12-14）
+
+OpenAPI 中 29 个 operationId 均可生成。已在本地请求验证：书目路由的进程内调用、原仓库错误传播，以及表格登记、单元格上下文、质量问题、版本和双值记录。尚未在完整原项目运行环境或 Nexent 平台实测所有接口；实际解析还需要原仓库配置、OCR/索引和翻译服务。`extract_image_assets` 当前只登记已提取区域，`parse_table_structure` 接受已有 HTML/Markdown 表格或人工单元格，不能宣称已经自动识别扫描表格。修订记录目前不写回原仓库索引。

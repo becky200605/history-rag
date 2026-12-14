@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 
 from src.config.app_config import get_app_config
 from src.gateway.config import get_gateway_config
+from src.gateway.module1.main import app as module1_app
+from src.gateway.module1.original import bind_gateway_app
 from src.gateway.routers import (
     artifacts,
     chunked_upload,
@@ -178,6 +180,10 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     # Knowledge Base API is mounted at /api/knowledge
     app.include_router(knowledge.router)
+
+    # Expose module-one MCP tools while reusing the existing knowledge pipeline.
+    app.mount("/api/module1", module1_app)
+    bind_gateway_app(app)
 
     # User Knowledge API is mounted at /api/users/{user_id}/knowledge
     app.include_router(user_knowledge.router)

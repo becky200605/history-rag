@@ -26,3 +26,4 @@ config.yaml
 
 # DeerFlow data
 .deer-flow/
+.module1-data/

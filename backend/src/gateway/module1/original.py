@@ -69,6 +69,12 @@ async def dispatch(name: str, data: dict) -> dict:
                                        data={k: str(v) for k, v in data.items()
                                              if k in {"language_hint", "layout_hint", "document_type_hint", "folder_path"}
                                              and v is not None})
+                if not result.get("success") or not any(
+                    uploaded.get("filename") == item["filename"] for uploaded in result.get("files", [])
+                ):
+                    results.append({"filename": item["filename"], "sha256": digest,
+                                    "status": "failed", "error": "Source upload did not accept the file"})
+                    continue
                 record_digest(digest, item["filename"])
                 results.append({"filename": item["filename"], "sha256": digest,
                                 "status": "submitted", "upstream": result})

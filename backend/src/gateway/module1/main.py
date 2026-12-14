@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .models import ReconcileRequest, Source, amount
 from .original import dispatch, gateway, filename
@@ -80,6 +80,7 @@ class ManageInput(BaseModel):
 
 
 class MetadataInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     filename: str
     type: str | None = None
     folder: str | None = None
@@ -90,8 +91,9 @@ class MetadataInput(BaseModel):
     summary: str | None = None
     author: str | None = None
     publisher: str | None = None
-    publication_year: str | None = None
-    coverage_period: str | None = None
+    language_hint: str | None = None
+    layout_hint: str | None = None
+    document_type_hint: str | None = None
 
 
 class StructuredPageInput(FilenameInput):

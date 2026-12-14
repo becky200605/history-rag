@@ -8,9 +8,9 @@
     "/original/ingest-files": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "接入扫描件、文本、图片及批量上传",
+        "summary": "上传财政史料文件到原仓库知识库，逐份返回处理结果",
         "operationId": "ingest_files",
         "requestBody": {
           "content": {
@@ -51,9 +51,9 @@
     "/original/get-ingestion-status": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "读取解析状态及失败原因",
+        "summary": "查询文档解析与索引状态",
         "operationId": "get_ingestion_status",
         "requestBody": {
           "content": {
@@ -94,9 +94,9 @@
     "/original/manage-document": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "重解析、重建索引或删除文献",
+        "summary": "重新解析、重建索引或删除原仓库文档",
         "operationId": "manage_document",
         "requestBody": {
           "content": {
@@ -137,9 +137,9 @@
     "/original/extract-book-metadata": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "抽取文献编目字段",
+        "summary": "从原仓库重新生成文献编目候选",
         "operationId": "extract_book_metadata",
         "requestBody": {
           "content": {
@@ -180,9 +180,9 @@
     "/original/review-book-metadata": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "修改、确认或重新生成编目字段",
+        "summary": "修订原仓库文献编目字段",
         "operationId": "review_book_metadata",
         "requestBody": {
           "content": {
@@ -223,9 +223,9 @@
     "/original/get-book-outline": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "读取书签或已识别的目录",
+        "summary": "读取文献目录与章节定位",
         "operationId": "get_book_outline",
         "requestBody": {
           "content": {
@@ -266,9 +266,9 @@
     "/original/get-structured-page": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "按页读取结构化段落与原文位置",
+        "summary": "读取原仓库结构化页面和段落",
         "operationId": "get_structured_page",
         "requestBody": {
           "content": {
@@ -309,9 +309,9 @@
     "/original/translate-page": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "翻译页面并保留原文",
+        "summary": "调用原仓库段落翻译服务",
         "operationId": "translate_page",
         "requestBody": {
           "content": {
@@ -352,9 +352,9 @@
     "/original/book-search": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "先按书名、时期和目录选择文献",
+        "summary": "在原仓库可检索书目中先选书",
         "operationId": "book_search",
         "requestBody": {
           "content": {
@@ -395,9 +395,9 @@
     "/original/knowledge-search": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "在选定文献中检索证据",
+        "summary": "在原仓库知识库检索史料证据",
         "operationId": "knowledge_search",
         "requestBody": {
           "content": {
@@ -438,9 +438,9 @@
     "/original/knowledge-locate": {
       "post": {
         "tags": [
-          "现有知识库能力"
+          "fiscal-archive"
         ],
-        "summary": "根据引用定位原始页和段落",
+        "summary": "按页码和段落回查原仓库史料",
         "operationId": "knowledge_locate",
         "requestBody": {
           "content": {
@@ -481,7 +481,7 @@
     "/folders/preview": {
       "post": {
         "tags": [
-          "接入"
+          "fiscal-archive"
         ],
         "summary": "Preview Folder Reorganization",
         "operationId": "preview_folder_reorganization",
@@ -524,7 +524,7 @@
     "/folders/commit": {
       "post": {
         "tags": [
-          "接入"
+          "fiscal-archive"
         ],
         "summary": "Commit Folder Reorganization",
         "operationId": "commit_folder_reorganization",
@@ -567,7 +567,7 @@
     "/paragraph/correct": {
       "post": {
         "tags": [
-          "文本"
+          "fiscal-archive"
         ],
         "summary": "Correct Paragraph",
         "operationId": "correct_paragraph",
@@ -610,7 +610,7 @@
     "/tables/structure": {
       "post": {
         "tags": [
-          "表格"
+          "fiscal-archive"
         ],
         "summary": "Parse Table Structure",
         "description": "Register a checked parser output as a cell-level table, retaining sources.",
@@ -654,7 +654,7 @@
     "/tables/correct": {
       "post": {
         "tags": [
-          "表格"
+          "fiscal-archive"
         ],
         "summary": "Correct Table Structure",
         "operationId": "correct_table_structure",
@@ -697,7 +697,7 @@
     "/tables/cell-context": {
       "post": {
         "tags": [
-          "表格"
+          "fiscal-archive"
         ],
         "summary": "Get Cell Context",
         "operationId": "get_cell_context",
@@ -740,7 +740,7 @@
     "/tables/reconcile": {
       "post": {
         "tags": [
-          "表格"
+          "fiscal-archive"
         ],
         "summary": "Reconcile Table Total",
         "operationId": "reconcile_table_total",
@@ -783,7 +783,7 @@
     "/images/extract": {
       "post": {
         "tags": [
-          "图片"
+          "fiscal-archive"
         ],
         "summary": "Extract Image Assets",
         "description": "Register image regions already extracted by the source parser.",
@@ -827,7 +827,7 @@
     "/images/link-context": {
       "post": {
         "tags": [
-          "图片"
+          "fiscal-archive"
         ],
         "summary": "Link Image Context",
         "operationId": "link_image_context",
@@ -870,7 +870,7 @@
     "/quality/issues": {
       "post": {
         "tags": [
-          "质量"
+          "fiscal-archive"
         ],
         "summary": "List Quality Issues",
         "operationId": "list_quality_issues",
@@ -913,7 +913,7 @@
     "/quality/resolve": {
       "post": {
         "tags": [
-          "质量"
+          "fiscal-archive"
         ],
         "summary": "Resolve Quality Issue",
         "operationId": "resolve_quality_issue",
@@ -956,7 +956,7 @@
     "/assets/revise": {
       "post": {
         "tags": [
-          "版本"
+          "fiscal-archive"
         ],
         "summary": "Commit Asset Revision",
         "operationId": "commit_asset_revision",
@@ -999,7 +999,7 @@
     "/assets/version": {
       "post": {
         "tags": [
-          "版本"
+          "fiscal-archive"
         ],
         "summary": "Get Asset Revision",
         "operationId": "get_asset_revision",
@@ -1042,7 +1042,7 @@
     "/assets/query": {
       "post": {
         "tags": [
-          "交付"
+          "fiscal-archive"
         ],
         "summary": "Query Asset",
         "operationId": "query_asset",
@@ -1085,7 +1085,7 @@
     "/cells/semantics": {
       "post": {
         "tags": [
-          "史料语义"
+          "fiscal-archive"
         ],
         "summary": "Record Cell Semantics",
         "operationId": "record_cell_semantics",
@@ -1128,7 +1128,7 @@
     "/tables/explanatory-note": {
       "post": {
         "tags": [
-          "史料语义"
+          "fiscal-archive"
         ],
         "summary": "Link Explanatory Note",
         "operationId": "link_explanatory_note",
@@ -1171,7 +1171,7 @@
     "/editions/link-scans": {
       "post": {
         "tags": [
-          "史料语义"
+          "fiscal-archive"
         ],
         "summary": "Link Scans And Pages",
         "operationId": "link_scans_and_pages",
@@ -1214,7 +1214,7 @@
     "/assets/dual-value": {
       "post": {
         "tags": [
-          "史料语义"
+          "fiscal-archive"
         ],
         "summary": "Save Dual Value",
         "operationId": "save_dual_value",

@@ -27,7 +27,8 @@ class HistoryAsset(BaseModel):
     title: str
     url: HttpUrl
     text: str | None = None
-    cells: list[AssetCell] = Field(default_factory=list, max_length=100)
+    version: int | None = None
+    cells: list[AssetCell] = Field(default_factory=list)
 
 
 class GraphEvidence(BaseModel):
@@ -38,6 +39,8 @@ class GraphEvidence(BaseModel):
     subject: str
     predicate: str
     object: str
+    qualifiers: dict = Field(default_factory=dict)
+    release_id: str | None = None
 
 
 class GraphSearchResult(BaseModel):

@@ -12,6 +12,32 @@ SOURCES = {"民国财政史 (杨荫溥).pdf", "95.江西区盐专卖法规汇编
 SPECIFIC_APPROVAL = re.compile(r"(某|哪家|哪一家|具体|这家|该店|哪间).{0,24}(获准|获批|批准|营业|开业|获证)|(?:实际|已经)(?:获准|获批|开业|领证)")
 
 
+YEAR = re.compile(r"(?<!\d)(1[6-9]\d{2}|20\d{2})(?!\d)")
+YEAR_RANGE = re.compile(r"(1[6-9]\d{2}|20\d{2})\s*(?:年)?\s*[至到—–-]\s*(1[6-9]\d{2}|20\d{2})")
+PERIODS = {"晚清": (1840, 1911), "清代": (1644, 1911), "清朝": (1644, 1911),
+           "民国": (1912, 1949), "北洋时期": (1912, 1928), "抗战": (1931, 1945)}
+REGION = re.compile(r"江西|山西|山东|河北|河南|湖北|湖南|江苏|浙江|福建|广东|广西|安徽|云南|四川|贵州|陕西|甘肃|青海|宁夏|新疆|西藏|内蒙古|黑龙江|吉林|辽宁|北京|天津|上海|重庆")
+
+
+def requested_period(query: str) -> tuple[int, int] | None:
+    if match := YEAR_RANGE.search(query):
+        start, end = map(int, match.groups())
+        return min(start, end), max(start, end)
+    if match := YEAR.search(query):
+        year = int(match[0])
+        return year, year
+    return next((period for name, period in PERIODS.items() if name in query), None)
+
+
+def matches_scope(fact: dict, period: tuple[int, int] | None, regions: set[str]) -> bool:
+    qualifiers = fact["qualifiers"]
+    if period:
+        evidence_period = requested_period(qualifiers.get("time") or "")
+        if not evidence_period or evidence_period[0] > period[1] or evidence_period[1] < period[0]:
+            return False
+    return not regions or bool(regions.intersection(REGION.findall(qualifiers.get("region") or "")))
+
+
 def legacy_text_search(query: str) -> list[dict]:
     from src.community.knowledge_base.retriever import get_retriever
 
@@ -38,7 +64,11 @@ def graph_paths(release, query, entity_id, max_hops, limit):
     outgoing = defaultdict(list)
     labels = {relation["id"]: relation["label"] for relation in release["ontology"]["relations"]}
     seeds = set()
+    period = requested_period(query)
+    regions = set(REGION.findall(query))
     for fact in release["facts"]:
+        if not matches_scope(fact, period, regions):
+            continue
         outgoing[fact["subject"]["entity_id"]].append(fact)
         for entity in (fact["subject"], fact["object"]):
             names = [entity["label"], *terms.get(entity["term_id"], {}).get("aliases", [])]
@@ -110,7 +140,12 @@ def search_release(
         hits, text_status = [], "unavailable"
     if text_status != "ok" and paths:
         warnings.append("可通过图谱每一跳的证据标识回查原文。")
-    graph_anchors = {(e["filename"], e["pdf_page_no"], e["paragraph_no"]) for fact in release["facts"] if any(fact["fact_id"] == edge["fact_id"] for path in paths for edge in path["edges"]) for e in fact["evidence"]}
+    selected = {edge["fact_id"] for path in paths for edge in path["edges"]}
+    graph_anchors = {
+        (item["filename"], item["pdf_page_no"], item["paragraph_no"])
+        for fact in release["facts"] if fact["fact_id"] in selected
+        for item in fact["evidence"]
+    }
     unique = {}
     for hit in hits:
         anchor = (hit["filename"], hit.get("pdf_page_no"), hit.get("paragraph_no"))

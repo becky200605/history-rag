@@ -445,3 +445,9 @@ src/community/fiscal_knowledge 提供来源适配、三个结构化生成阶段�
 `src/gateway/app.py` mounts `src/gateway/module1/main.py` under `/api/module1`. Its `original.py` calls the existing knowledge routes via `httpx.ASGITransport` on the enclosing Gateway application. New audit assets use SQLite at `MODULE1_DB` (default `backend/.module1-data/module1.sqlite3`). Keep the 29 operation IDs stable and regenerate `src/gateway/module1/openapi.json` with `python -m src.gateway.module1.export_openapi` after contract changes. Update README and CLAUDE.md together. Regression: `python -m unittest discover -s tests -p test_module1_embedded.py -q`.
 
 The 29-operation OpenAPI contract is schema-checked; it is not equivalent to a full gateway/Nexent integration test. Eleven local regression tests cover mounted routing, source adapter parameters, upload failure and deduplication, folder commits, OpenAPI IDs, and selected new-asset workflows. Preserve this distinction in documentation and release notes.
+
+## 财政史模块接入
+
+- 模块一保留原 API-to-MCP 入口，并提供带只读凭据及可选资产版本号的标准表适配接口。写请求由专用凭据授权，审计身份来自服务端配置。
+- 在 Docker 部署中，模块一 SQLite 使用已有状态挂载。资产列表在一条 SQL 中查当前修订，目录加载时按数据库筛选再限量。
+- 财政史 MCP 的向量检索失败后可以调用已有共享关键词检索。图谱在构造路径前检查查询的时期与地域。

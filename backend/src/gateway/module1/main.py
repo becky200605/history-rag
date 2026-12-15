@@ -5,16 +5,20 @@ Mounted at /api/module1 by the existing Gateway. Existing knowledge routes are r
 from __future__ import annotations
 
 import os
-from decimal import Decimal
-from typing import Any, Literal
+from decimal import Decimal, localcontext
+from hashlib import sha256
+from typing import Annotated, Any, Literal
+from urllib.parse import quote, urlsplit
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .models import ReconcileRequest, Source, amount
+from .models import Measure, ReconcileRequest, Source, amount
 from .original import dispatch, gateway, filename
 from .store import get, list_assets, put
 from .table_parser import extract_cells
+
+from .access import require_reader, require_writer
 
 app = FastAPI(title="财政历史档案模块一 MCP 工具", version="0.2.0")
 
@@ -154,7 +158,9 @@ LEGACY_INPUTS = {
 
 
 def register_legacy(name: str, description: str) -> None:
-    async def call(request) -> dict:
+    async def call(request, http: Request) -> dict:
+        if name in {"ingest_files", "manage_document", "extract_book_metadata", "review_book_metadata"}:
+            require_writer(http)
         return await dispatch(name, request.model_dump(exclude_none=True))
     call.__name__ = name
     call.__annotations__["request"] = LEGACY_INPUTS[name]
@@ -186,17 +192,17 @@ class FolderProposal(BaseModel):
 
 
 @app.post("/folders/preview", operation_id="preview_folder_reorganization", tags=["fiscal-archive"])
-def preview_folder_reorganization(req: FolderProposal) -> dict:
+def preview_folder_reorganization(req: FolderProposal, actor: Annotated[str, Depends(require_writer)]) -> dict:
     for move in req.moves:
         if not all(k in move for k in ("filename", "from_folder", "to_folder")):
             raise HTTPException(422, "每条移动须有 filename、from_folder、to_folder")
         filename(move["filename"])
     return save("folder_proposal", {"moves": req.moves, "state": "pending"},
-                None, req.actor, "生成目录调整预览")
+                None, actor, "生成目录调整预览")
 
 
 @app.post("/folders/commit", operation_id="commit_folder_reorganization", tags=["fiscal-archive"])
-async def commit_folder_reorganization(req: IdRequest) -> dict:
+async def commit_folder_reorganization(req: IdRequest, actor: Annotated[str, Depends(require_writer)]) -> dict:
     proposal = require(req.asset_id, "folder_proposal")
     if proposal["payload"]["state"] != "pending" or req.version != proposal["version"]:
         raise HTTPException(409, "需要当前待确认版本的预览")
@@ -227,12 +233,12 @@ async def commit_folder_reorganization(req: IdRequest) -> dict:
     # Record success only after the actual source operation succeeds.
     saved = save("folder_proposal", {**proposal["payload"], "state": "applied",
                                     "upstream_result": results}, None,
-                 "system", "逐条确认后执行目录调整", req.asset_id, req.version)
+                 actor, "逐条确认后执行目录调整", req.asset_id, req.version)
     return saved
 
 
 @app.post("/paragraph/correct", operation_id="correct_paragraph", tags=["fiscal-archive"])
-def correct_paragraph(req: Change) -> dict:
+def correct_paragraph(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     if not req.payload.get("source") or not req.payload.get("corrected_text"):
         raise HTTPException(422, "需提供原文位置和修订文本")
     if req.asset_id:
@@ -241,7 +247,7 @@ def correct_paragraph(req: Change) -> dict:
     else:
         if "recognized_original" not in req.payload:
             raise HTTPException(422, "首次修订需提供识别原值")
-    return save("paragraph", req.payload, req.document_id, req.actor, req.reason,
+    return save("paragraph", req.payload, req.document_id, actor, req.reason,
                 req.asset_id, req.expected_version)
 
 
@@ -260,6 +266,7 @@ class TableCell(BaseModel):
     source: Source
     footnote_ids: list[str] = []
     verification: Literal["unverified", "partial", "verified"] = "unverified"
+    measure: Measure | None = None
 
 
 class TableInput(BaseModel):
@@ -282,7 +289,7 @@ class TableInput(BaseModel):
 
 
 @app.post("/tables/structure", operation_id="parse_table_structure", tags=["fiscal-archive"])
-def parse_table_structure(req: TableInput) -> dict:
+def parse_table_structure(req: TableInput, actor: Annotated[str, Depends(require_writer)]) -> dict:
     """Register a checked parser output as a cell-level table, retaining sources."""
     if req.source.document_id != req.document_id:
         raise HTTPException(422, "表格来源文献不一致")
@@ -294,7 +301,8 @@ def parse_table_structure(req: TableInput) -> dict:
                          extract_cells(req.raw_table, req.source.model_dump())]
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-    table = save("table", req.model_dump(), req.document_id, req.actor, "登记表格结构")
+    req.actor = actor
+    table = save("table", req.model_dump(), req.document_id, actor, "登记表格结构")
     for cell in req.cells:
         if not cell.unit or not cell.row_header or not cell.column_header:
             save("quality_issue", {
@@ -307,14 +315,14 @@ def parse_table_structure(req: TableInput) -> dict:
 
 
 @app.post("/tables/correct", operation_id="correct_table_structure", tags=["fiscal-archive"])
-def correct_table_structure(req: Change) -> dict:
+def correct_table_structure(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     if not req.asset_id or req.expected_version is None:
         raise HTTPException(422, "修改表格必须指定资产和预期版本")
     old = require(req.asset_id, "table")
     merged = {**old["payload"], **req.payload}
-    validated = TableInput.model_validate(merged)
+    validated = TableInput.model_validate({**merged, "actor": actor})
     return save("table", validated.model_dump(), old["document_id"],
-                req.actor, req.reason, req.asset_id, req.expected_version)
+                actor, req.reason, req.asset_id, req.expected_version)
 
 
 class CellQuery(BaseModel):
@@ -344,32 +352,52 @@ def get_cell_context(req: CellQuery) -> dict:
 def reconcile_table_total(req: ReconcileRequest) -> dict:
     if not req.included_terms_confirmed or not req.unit.strip():
         return {"status": "unverifiable", "reason": "分项范围或单位尚未确认"}
-    calculated = sum((amount(t.value) for t in req.terms), Decimal(0))
-    reported = amount(req.reported_total.value)
+    inputs = [*req.terms, req.reported_total]
+    seen = set()
+    for term in inputs:
+        source = term.source
+        identities = []
+        if term.cell_id:
+            identities.append(("id", term.cell_id))
+        if source.bbox:
+            identities.append(("bbox", tuple(source.bbox)))
+        if not identities:
+            identities.append(("label", term.name.strip()))
+        keys = {(source.document_id, source.page, *identity) for identity in identities}
+        if seen & keys:
+            return {"status": "unverifiable", "reason": "分项或原载合计重复引用了同一单元格"}
+        seen.update(keys)
+    measures = [term.measure for term in inputs if term.measure is not None]
+    if measures and (len(measures) < len(inputs) or any(m != measures[0] or m.unit != req.unit for m in measures)):
+        return {"status": "unverifiable", "reason": "分项与合计的财政口径缺失或不一致"}
+    with localcontext(prec=50):
+        calculated = sum((amount(t.value) for t in req.terms), Decimal(0))
+        reported = amount(req.reported_total.value)
+        difference = reported - calculated
     return {"status": "match" if calculated == reported else "difference_pending_review",
             "calculated_total": str(calculated), "reported_total": str(reported),
-            "difference": str(reported-calculated), "unit": req.unit,
+            "difference": str(difference), "unit": req.unit,
             "rounding_rule": req.rounding_rule,
             "component_sources": [t.source.model_dump() for t in req.terms],
             "total_source": req.reported_total.source.model_dump()}
 
 
 @app.post("/images/extract", operation_id="extract_image_assets", tags=["fiscal-archive"])
-def extract_image_assets(req: Change) -> dict:
+def extract_image_assets(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     """Register image regions already extracted by the source parser."""
     if not req.document_id or not req.payload.get("source") or not req.payload.get("regions"):
         raise HTTPException(422, "需提供文献、来源页与已解析的图片区域")
-    return save("image", req.payload, req.document_id, req.actor, req.reason,
+    return save("image", req.payload, req.document_id, actor, req.reason,
                 req.asset_id, req.expected_version)
 
 
 @app.post("/images/link-context", operation_id="link_image_context", tags=["fiscal-archive"])
-def link_image_context(req: Change) -> dict:
+def link_image_context(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     if not req.asset_id or req.expected_version is None:
         raise HTTPException(422, "需指定图片资产和版本")
     old = require(req.asset_id, "image")
     return save("image", {**old["payload"], **req.payload}, old["document_id"],
-                req.actor, req.reason, req.asset_id, req.expected_version)
+                actor, req.reason, req.asset_id, req.expected_version)
 
 
 class IssueQuery(BaseModel):
@@ -386,7 +414,7 @@ def list_quality_issues(req: IssueQuery) -> dict:
 
 
 @app.post("/quality/resolve", operation_id="resolve_quality_issue", tags=["fiscal-archive"])
-def resolve_quality_issue(req: Change) -> dict:
+def resolve_quality_issue(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     allowed = {"corrected", "kept_original", "unverifiable"}
     if not req.payload.get("state") in allowed or not req.payload.get("evidence"):
         raise HTTPException(422, "需提供处理结论及依据")
@@ -399,19 +427,19 @@ def resolve_quality_issue(req: Change) -> dict:
     else:
         payload = req.payload
         document_id = req.document_id
-    return save("quality_issue", payload, document_id, req.actor, req.reason,
+    return save("quality_issue", payload, document_id, actor, req.reason,
                 req.asset_id, req.expected_version)
 
 
 @app.post("/assets/revise", operation_id="commit_asset_revision", tags=["fiscal-archive"])
-def commit_asset_revision(req: Change) -> dict:
+def commit_asset_revision(req: Change, actor: Annotated[str, Depends(require_writer)]) -> dict:
     if not req.asset_id or req.expected_version is None:
         raise HTTPException(422, "修订必须指定资产及预期版本")
     old = require(req.asset_id)
     if not req.payload.get("source"):
         raise HTTPException(422, "修订必须包含原文位置或核验依据")
     return save(old["kind"], {**old["payload"], **req.payload},
-                old["document_id"], req.actor, req.reason,
+                old["document_id"], actor, req.reason,
                 req.asset_id, req.expected_version)
 
 
@@ -433,10 +461,7 @@ class AssetQuery(BaseModel):
 def query_asset(req: AssetQuery) -> dict:
     if req.asset_id:
         return {"assets": [require(req.asset_id, version=req.version)]}
-    results = list_assets(req.kind, req.document_id, req.limit)
-    if req.verification:
-        results = [x for x in results if x["payload"].get("verification") == req.verification]
-    return {"assets": results}
+    return {"assets": list_assets(req.kind, req.document_id, req.limit, verification=req.verification)}
 
 
 class CellSemantics(BaseModel):
@@ -459,7 +484,7 @@ class CellSemantics(BaseModel):
 
 
 @app.post("/cells/semantics", operation_id="record_cell_semantics", tags=["fiscal-archive"])
-def record_cell_semantics(req: CellSemantics) -> dict:
+def record_cell_semantics(req: CellSemantics, actor: Annotated[str, Depends(require_writer)]) -> dict:
     table = require(req.table_id, "table")
     if not any(c["cell_id"] == req.cell_id for c in table["payload"]["cells"]):
         raise HTTPException(404, "表格中没有该单元格")
@@ -467,7 +492,7 @@ def record_cell_semantics(req: CellSemantics) -> dict:
                 if a["payload"].get("table_id") == req.table_id
                 and a["payload"].get("cell_id") == req.cell_id), None)
     return save("cell_semantics", req.model_dump(), table["document_id"],
-                req.actor, "登记原符号与解释", old["asset_id"] if old else None,
+                actor, "登记原符号与解释", old["asset_id"] if old else None,
                 old["version"] if old else None)
 
 
@@ -481,7 +506,7 @@ class ExplanatoryNote(BaseModel):
 
 
 @app.post("/tables/explanatory-note", operation_id="link_explanatory_note", tags=["fiscal-archive"])
-def link_explanatory_note(req: ExplanatoryNote) -> dict:
+def link_explanatory_note(req: ExplanatoryNote, actor: Annotated[str, Depends(require_writer)]) -> dict:
     for table_id in req.table_ids:
         require(table_id, "table")
     if not set(req.excluded_table_ids).issubset(set(req.table_ids)):
@@ -489,7 +514,7 @@ def link_explanatory_note(req: ExplanatoryNote) -> dict:
     payload = req.model_dump()
     payload["table_ids"] = [x for x in req.table_ids if x not in req.excluded_table_ids]
     return save("explanatory_note", payload, req.source.document_id,
-                req.actor, "建立凡例适用范围")
+                actor, "建立凡例适用范围")
 
 
 class ScanLink(BaseModel):
@@ -501,7 +526,7 @@ class ScanLink(BaseModel):
 
 
 @app.post("/editions/link-scans", operation_id="link_scans_and_pages", tags=["fiscal-archive"])
-def link_scans_and_pages(req: ScanLink) -> dict:
+def link_scans_and_pages(req: ScanLink, actor: Annotated[str, Depends(require_writer)]) -> dict:
     required = ("title", "publisher", "edition")
     if any(not req.bibliographic_evidence.get(k) for k in required):
         raise HTTPException(422, "需先核对书名、出版信息和版次")
@@ -509,7 +534,7 @@ def link_scans_and_pages(req: ScanLink) -> dict:
         if not all(k in mapping for k in ("source_scan", "source_pdf_page", "target_scan", "target_pdf_page")):
             raise HTTPException(422, "互补页须分别保留两份扫描件的实际 PDF 页码")
     return save("scan_edition", req.model_dump(), req.edition_id,
-                req.actor, "人工确认同一版本扫描件")
+                actor, "人工确认同一版本扫描件")
 
 
 class DualValue(BaseModel):
@@ -523,11 +548,60 @@ class DualValue(BaseModel):
 
 
 @app.post("/assets/dual-value", operation_id="save_dual_value", tags=["fiscal-archive"])
-def save_dual_value(req: DualValue) -> dict:
+def save_dual_value(req: DualValue, actor: Annotated[str, Depends(require_writer)]) -> dict:
     if req.confirmed and (not req.normalized_candidate or not req.conversion_rule):
         raise HTTPException(422, "确认规范值须提供候选值和转换依据")
     return save("dual_value", req.model_dump(), req.source.document_id,
-                req.actor, "保存原始与规范表达")
+                actor, "保存原始与规范表达")
+
+
+@app.get("/api/assets/{asset_id}", include_in_schema=False, dependencies=[Depends(require_reader)])
+async def read_history_asset(asset_id: str, request: Request, version: Annotated[int | None, Query(ge=1)] = None) -> dict:
+    asset = require(asset_id, version=version)
+    payload = asset["payload"]
+    if not payload.get("source"):
+        raise HTTPException(422, "资产缺少原文位置")
+    origin = os.getenv("HISTORY_MCP_WEBSITE_ORIGIN", "").strip().rstrip("/") or str(request.base_url).rstrip("/")
+    catalog = None
+    async def resolve_document(doc_id):
+        nonlocal catalog
+        if catalog is None:
+            result = await gateway("GET", "/debug/books")
+            catalog = {book["doc_id"]: book["filename"] for book in result.get("books", [])
+                       if book.get("doc_id") and book.get("filename")}
+        filename = catalog.get(doc_id)
+        if not filename:
+            raise HTTPException(422, "资产来源缺少可访问的原文地址")
+        return f"{origin}/api/knowledge/docs/{quote(filename, safe='')}"
+
+    async def source_url(source):
+        if url := source.get("url"):
+            parsed = urlsplit(url)
+            if parsed.scheme in {"http", "https"} and parsed.hostname and parsed.username is None:
+                return url
+            raise HTTPException(422, "原文地址须为可访问的 HTTP(S) 地址")
+        return f"{await resolve_document(source['document_id'])}#page={source['page']}"
+
+    url = await source_url(payload["source"])
+    cells = []
+    for cell in payload.get("cells", []):
+        value = None
+        if cell.get("verification") == "verified":
+            original = cell.get("normalized") or cell.get("raw")
+            if original is not None:
+                try:
+                    value = str(amount(original))
+                except HTTPException:
+                    pass
+        identity = f"{asset_id}:{asset['version']}:{cell['cell_id']}"
+        cells.append({
+            "row": str(cell["row"]), "column": str(cell["column"]), "value": value,
+            "evidence_id": sha256(identity.encode()).hexdigest(),
+            "url": await source_url(cell["source"]), "measure": cell.get("measure"),
+        })
+    return {"asset_id": asset_id, "title": payload.get("title") or asset["document_id"] or asset["kind"],
+            "url": url, "text": payload.get("text") or payload.get("caption"),
+            "version": asset["version"], "cells": cells}
 
 
 @app.get("/health", include_in_schema=False)

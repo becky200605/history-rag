@@ -56,6 +56,7 @@ def put(kind: str, payload: dict, document_id: str | None, actor: str,
     asset_id = asset_id or str(uuid.uuid4())
     stamp = now()
     with connection() as db:
+        db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM assets WHERE id=?", (asset_id,)).fetchone()
         if row:
             if row["kind"] != kind:
@@ -99,20 +100,29 @@ def get(asset_id: str, version: int | None = None) -> dict | None:
 
 
 def list_assets(kind: str | None = None, document_id: str | None = None,
-                limit: int = 100) -> list[dict]:
-    query = "SELECT id FROM assets WHERE 1=1"
-    args: list = []
-    if kind:
-        query += " AND kind=?"
-        args.append(kind)
-    if document_id:
-        query += " AND document_id=?"
-        args.append(document_id)
-    query += " ORDER BY updated_at DESC LIMIT ?"
+                limit: int = 100, *, verification: str | None = None) -> list[dict]:
+    query = """SELECT a.*, r.version, r.actor, r.reason, r.created_at AS revised_at
+               FROM assets a JOIN revisions r ON r.asset_id=a.id AND r.version=a.current_version
+               WHERE 1=1"""
+    args = []
+    for clause, value in (
+        (" AND a.kind=?", kind),
+        (" AND a.document_id=?", document_id),
+        (" AND json_extract(a.payload, '$.verification')=?", verification),
+    ):
+        if value:
+            query += clause
+            args.append(value)
+    query += " ORDER BY a.updated_at DESC, a.id LIMIT ?"
     args.append(min(max(limit, 1), 500))
     with connection() as db:
-        ids = [r[0] for r in db.execute(query, args)]
-    return [get(asset_id) for asset_id in ids]
+        return [
+            {"asset_id": row["id"], "kind": row["kind"], "document_id": row["document_id"],
+             "version": row["version"], "current_version": row["current_version"], "superseded": False,
+             "payload": json.loads(row["payload"]), "actor": row["actor"],
+             "reason": row["reason"], "updated_at": row["revised_at"]}
+            for row in db.execute(query, args)
+        ]
 
 
 def find_digest(sha256: str) -> str | None:

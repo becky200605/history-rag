@@ -36,6 +36,8 @@ class HistoryEvidence(BaseModel):
 
 class HistorySearchResponse(BaseModel):
     results: list[HistoryEvidence]
+    search_mode: Literal["vector", "keyword"] = "vector"
+    warning: str | None = None
 
 
 def _build_evidence(result: dict, website_origin: str) -> HistoryEvidence | None:
@@ -136,11 +138,19 @@ def create_history_mcp() -> FastMCP | None:
         if not config.enabled or config.qdrant.mode != "server" or not config.qdrant.url:
             raise ToolError("现有远程向量库未配置，请检查历史知识库的 Qdrant 配置")
 
+        search_mode: Literal["vector", "keyword"] = "vector"
+        warning = None
         try:
             results = await run_in_threadpool(get_retriever().search_qdrant, query, top_k=limit, shared_only=True)
         except Exception as exc:
             logger.warning("财政史向量检索失败，异常类型为 %s", type(exc).__name__)
-            raise ToolError("财政史向量库查询失败，请检查服务连通性和向量模型配置") from exc
+            try:
+                results = await run_in_threadpool(get_retriever().search, query, scopes=["global"])
+            except Exception as keyword_error:
+                logger.warning("财政史关键词检索失败，异常类型为 %s", type(keyword_error).__name__)
+                raise ToolError("财政史向量检索和共享史料关键词检索均不可用") from keyword_error
+            search_mode = "keyword"
+            warning = "向量检索暂不可用，已使用共享史料关键词索引，覆盖范围可能受限。"
 
         evidence = {}
         for result in results:
@@ -148,7 +158,9 @@ def create_history_mcp() -> FastMCP | None:
             if item is not None:
                 evidence.setdefault(item.evidence_id, item)
         logger.info("财政史 MCP 检索完成，返回证据数=%d", len(evidence))
-        return HistorySearchResponse(results=list(evidence.values()))
+        if search_mode == "keyword" and not evidence:
+            warning = "向量检索暂不可用，共享史料关键词索引也未找到可引用的证据。"
+        return HistorySearchResponse(results=list(evidence.values())[:limit], search_mode=search_mode, warning=warning)
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
     def calculate_fiscal_comparison(
@@ -174,11 +186,13 @@ def create_history_mcp() -> FastMCP | None:
         @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
         async def get_history_asset(
             asset_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]{1,120}$")],
+            version: Annotated[int | None, Field(ge=1)] = None,
         ) -> HistoryAsset:
             """用已有的资产 ID 查阅成员 A 提供的史料和标准表，保留单元格原文定位。"""
             if asset_id in {".", ".."}:
                 raise ToolError("资产 ID 无效。")
-            return await fetch_history_source("HISTORY_ASSET", f"/api/assets/{quote(asset_id, safe='')}", HistoryAsset)
+            params = {"version": version} if version is not None else None
+            return await fetch_history_source("HISTORY_ASSET", f"/api/assets/{quote(asset_id, safe='')}", HistoryAsset, params)
 
     if os.getenv("HISTORY_GRAPH_BASE_URL", "").strip():
 

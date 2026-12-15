@@ -81,6 +81,8 @@ assert_env_present() {
 echo "Running Better Auth migrations..."
 compose run --rm auth-migrate
 
+python3 "$PROJECT_ROOT/scripts/fiscal_db_migration.py" docker compose --env-file "$BACKEND_ENV_FILE" -p "$PROJECT_NAME" -f "$COMPOSE_FILE"
+
 echo "Deploying history-rag with docker compose..."
 compose up -d --build --remove-orphans frontend gateway langgraph nginx
 

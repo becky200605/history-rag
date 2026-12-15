@@ -272,11 +272,19 @@ async def dispatch(name, data):
                         "page_no": row["page_no"], "pdf_page_no": row["page_no"], "score": score,
                         "excerpt": row["text"][max(0,offset-60):offset+180]})
             hits.sort(key=lambda h: -h["score"])
-            vector = await vector_search(data)
+            warning = None
+            try:
+                vector = await vector_search(data)
+            except HTTPException as exc:
+                if exc.status_code not in {502, 503}:
+                    raise
+                vector = None
+                warning = "向量检索不可用，已使用关键词检索。"
             remote = archive_query(name, data) or [] if vector is None else vector
             return {"results": (remote + hits)[:50], "count": len(hits) + len(remote),
                     "search_mode": "local_and_qdrant" if vector is not None else (
-                        "local_and_archive_lexical" if remote else "local_lexical")}
+                        "local_and_archive_lexical" if remote else "local_lexical"),
+                    "warning": warning}
         if name == "knowledge_locate":
             doc = select(db, name=data.get("filename"), doc_id=data.get("doc_id"))
             number = data.get("page_no") or data.get("pdf_page_no")

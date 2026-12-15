@@ -10,16 +10,29 @@ class Source(BaseModel):
     page: int = Field(ge=1)
     bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
     quote: str | None = None
+    url: str | None = None
 
 
 class LegacyRequest(BaseModel):
     payload: dict
 
 
+class Measure(BaseModel):
+    indicator: str = Field(min_length=1, max_length=160)
+    unit: str = Field(min_length=1, max_length=160)
+    currency_system: str = Field(min_length=1, max_length=160)
+    basis: str = Field(min_length=1, max_length=160)
+    coverage: str = Field(min_length=1, max_length=160)
+    period: str = Field(min_length=1, max_length=160)
+    period_kind: str = Field(min_length=1, max_length=160)
+
+
 class Term(BaseModel):
     name: str
     value: str
     source: Source
+    cell_id: str | None = None
+    measure: Measure | None = None
 
 
 class ReconcileRequest(BaseModel):

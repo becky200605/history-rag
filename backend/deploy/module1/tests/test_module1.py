@@ -14,11 +14,16 @@ from main import app  # noqa: E402
 
 class ModuleOneTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        credentials = patch.dict(os.environ, {"MODULE1_WRITE_TOKEN": "test-writer",
+            "MODULE1_WRITER_ID": "verified-reviewer", "MODULE1_READ_TOKEN": "test-reader"})
+        credentials.start()
+        self.addCleanup(credentials.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.old_db = os.environ.get("MODULE1_DB")
         os.environ["MODULE1_DB"] = str(Path(self.tmp.name) / "data.sqlite3")
         os.environ["MODULE1_DATA_DIR"] = str(Path(self.tmp.name) / "files")
-        self.client = TestClient(app)
+        self.client = TestClient(app, headers={"Authorization": "Bearer test-writer"})
 
     def tearDown(self):
         if self.old_db is None:

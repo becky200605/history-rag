@@ -1861,6 +1861,63 @@
         ],
         "title": "ManageInput"
       },
+      "Measure": {
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Indicator"
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Unit"
+          },
+          "currency_system": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Currency System"
+          },
+          "basis": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Basis"
+          },
+          "coverage": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Coverage"
+          },
+          "period": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Period"
+          },
+          "period_kind": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Period Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indicator",
+          "unit",
+          "currency_system",
+          "basis",
+          "coverage",
+          "period",
+          "period_kind"
+        ],
+        "title": "Measure"
+      },
       "MetadataInput": {
         "properties": {
           "filename": {
@@ -2133,6 +2190,17 @@
               }
             ],
             "title": "Quote"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           }
         },
         "type": "object",
@@ -2303,6 +2371,16 @@
             ],
             "title": "Verification",
             "default": "unverified"
+          },
+          "measure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measure"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2392,6 +2470,27 @@
           },
           "source": {
             "$ref": "#/components/schemas/Source"
+          },
+          "cell_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Id"
+          },
+          "measure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measure"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2569,13 +2668,6 @@
           "type": {
             "type": "string",
             "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
           }
         },
         "type": "object",

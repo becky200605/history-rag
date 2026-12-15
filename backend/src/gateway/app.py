@@ -5,7 +5,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, nullcontext
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.community.fiscal_knowledge import evidence_api, review_api
@@ -14,7 +14,9 @@ from src.gateway.config import get_gateway_config
 from src.gateway.fiscal_nexent import router as fiscal_nexent_router
 from src.gateway.history_mcp import create_history_mcp
 
+from src.gateway.module1.access import require_reader
 from src.gateway.module1.main import app as module1_app
+from src.gateway.module1.main import read_history_asset
 from src.gateway.module1.original import bind_gateway_app
 from src.gateway.routers import (
     artifacts,
@@ -201,6 +203,8 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     # Expose module-one MCP tools while reusing the existing knowledge pipeline.
     app.mount("/api/module1", module1_app)
+    app.add_api_route("/api/assets/{asset_id}", read_history_asset, methods=["GET"],
+                      dependencies=[Depends(require_reader)], include_in_schema=False)
     bind_gateway_app(app)
 
     # User Knowledge API is mounted at /api/users/{user_id}/knowledge

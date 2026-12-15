@@ -46,3 +46,9 @@ python3 scripts/nexent-local.py check-retrieval
 在 `/workspace/fiscal` 浏览发布版图谱、核查原文及审核候选。部署、凭据和证据定位见 [B 模块交付说明](backend/deploy/fiscal/README.md)，半自动知识候选流程见 [候选审阅及本地命令](docs/fiscal-knowledge-review.md)。
 
 API-to-MCP 可导入 B 的两个只读工具。已有 Nexent Streamable HTTP 工具可通过团队 Gateway 的 `GET /api/evidence/search` 读取同一发布库，保留既有的 A 模块资产与共享正文检索。
+
+本地财政史图谱使用已审核的 SQLite。首次配置时在 `backend/.env` 中填写宿主机的 `FISCAL_DB_PATH` 后运行现有启动脚本。脚本会将数据库备份到本地持久化目录，前端默认通过团队 Gateway 读取它。图谱读取和审核分别使用 `FISCAL_READ_TOKEN` 与 `FISCAL_REVIEW_TOKEN`，审核另需 `FISCAL_REVIEWER_ID`。
+
+模块一在 Docker 中将资产和版本保存在 `HISTORY_RAG_HOME/module1`。部署脚本会在替换运行中的旧容器前迁移原默认路径的数据库。写接口使用 `MODULE1_WRITE_TOKEN` 和服务端配置的 `MODULE1_WRITER_ID`，C 模块读取标准表使用单独的 `MODULE1_READ_TOKEN`。表格应为参与计算的单元格记录已核验数值与财政口径。
+
+财政史 MCP 在向量检索失败时使用可用的共享关键词索引，工具返回实际检索方式和说明。本机配置脚本会同步现有 Nexent 智能体的财政史工具绑定，并在已发布绑定发生变化时发布新版本。

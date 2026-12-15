@@ -38,6 +38,8 @@ def search_history_graph(
                     subject=fact["subject"]["label"],
                     predicate=edge["label"],
                     object=fact["object"]["label"],
+                    qualifiers=edge["qualifiers"],
+                    release_id=release["id"],
                 )
                 if len(results) == limit:
                     return GraphSearchResult(results=list(results.values()))

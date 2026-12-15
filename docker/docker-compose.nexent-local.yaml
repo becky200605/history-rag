@@ -11,6 +11,7 @@ x-history-backend: &history-backend
     - ../skills:/app/skills:ro
     - ${HISTORY_KNOWLEDGE_DIR:-../knowledge}:/app/knowledge:ro
     - history-state:/app/backend/.history-rag
+    - ${HISTORY_NEXENT_LOCAL_DIR:-../.nexent-local}/fiscal:/app/fiscal
   environment:
     HISTORY_RAG_HOME: /app/backend/.history-rag
 services:

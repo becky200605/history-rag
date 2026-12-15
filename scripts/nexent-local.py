@@ -162,12 +162,58 @@ def prepare_history(kb_env):
             "HISTORY_ASSET_TOKEN",
             "HISTORY_GRAPH_BASE_URL",
             "HISTORY_GRAPH_TOKEN",
+            "FISCAL_READ_TOKEN",
+            "FISCAL_REVIEW_TOKEN",
+            "FISCAL_REVIEWER_ID",
+            "MODULE1_READ_TOKEN",
+            "MODULE1_WRITE_TOKEN",
+            "MODULE1_WRITER_ID",
             "HISTORY_NEXENT_MODEL_NAME",
             "HISTORY_NEXENT_MODEL_BASE_URL",
             "HISTORY_NEXENT_MODEL_API_KEY",
         )
         source = {name: value for name in allowed if (value := env_value(kb_env, name))}
         update_env(history_env, source)
+    fiscal_dir = STATE / "fiscal"
+    fiscal_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fiscal_database = fiscal_dir / "reviewed.sqlite"
+    source_db = os.getenv("FISCAL_DB_PATH") or (env_value(kb_env, "FISCAL_DB_PATH") if kb_env else "")
+    if source_db and not fiscal_database.exists():
+        import sqlite3
+        from contextlib import closing
+        from tempfile import NamedTemporaryFile
+
+        source_path = Path(source_db).expanduser()
+        if not source_path.is_absolute():
+            source_path = ((kb_env.parent if kb_env else ROOT) / source_path).resolve()
+        if not source_path.is_file():
+            raise RuntimeError("FISCAL_DB_PATH 指向的审核库不存在")
+        with NamedTemporaryFile(dir=fiscal_dir, delete=False) as tmp:
+            staged = Path(tmp.name)
+        try:
+            with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True)) as source:
+                row = source.execute("SELECT id FROM current_release WHERE singleton=1").fetchone()
+                if not row or not row[0]:
+                    raise RuntimeError("审核库尚无已发布版本")
+                with closing(sqlite3.connect(staged)) as backup:
+                    source.backup(backup)
+            staged.replace(fiscal_database)
+        finally:
+            staged.unlink(missing_ok=True)
+    gateway = "http://history-rag-gateway:8001"
+    update_env(history_env, {"MODULE1_READ_TOKEN": secrets.token_hex(32),
+                             "MODULE1_WRITE_TOKEN": secrets.token_hex(32),
+                             "MODULE1_WRITER_ID": "nexent-local-operator"},
+               defaults=True)
+    if env_value(history_env, "HISTORY_ASSET_BASE_URL") in {None, "", gateway}:
+        update_env(history_env, {"HISTORY_ASSET_BASE_URL": gateway,
+                                 "HISTORY_ASSET_TOKEN": env_value(history_env, "MODULE1_READ_TOKEN")})
+    if fiscal_database.is_file():
+        update_env(history_env, {"FISCAL_READ_TOKEN": secrets.token_hex(32)}, defaults=True)
+        update_env(history_env, {"FISCAL_DB_PATH": "/app/fiscal/reviewed.sqlite"})
+        if env_value(history_env, "HISTORY_GRAPH_BASE_URL") in {None, "", gateway}:
+            update_env(history_env, {"HISTORY_GRAPH_BASE_URL": gateway,
+                                     "HISTORY_GRAPH_TOKEN": env_value(history_env, "FISCAL_READ_TOKEN")})
     db_settings = STATE / "mysql.env"
     update_env(
         db_settings,
@@ -363,6 +409,19 @@ except (OSError, ValueError, KeyError, TypeError) as exc:
         raise RuntimeError(f"缺少工具 {', '.join(sorted(missing))}")
 
 
+def check_fiscal_graph(timeout):
+    token = env_value(STATE / "history.env", "FISCAL_READ_TOKEN")
+    request = Request(f"{HISTORY_URL}/api/fiscal/browse", headers={"Authorization": f"Bearer {token}"})
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            if not json.load(response).get("release_id"):
+                raise RuntimeError("财政知识图谱尚无已发布版本")
+    except HTTPError as exc:
+        raise RuntimeError(f"财政知识图谱读取返回 HTTP {exc.code}") from None
+    except (URLError, ValueError) as exc:
+        raise RuntimeError("无法读取财政知识图谱") from exc
+
+
 def check_services(seconds):
     compose_logs = f"docker compose -f {shlex.quote(COMPOSE[-1])} logs --tail=80"
     checks = (
@@ -388,6 +447,8 @@ def check_services(seconds):
             f"docker logs --tail=80 nexent-gateway；启动日志 {STATE / 'nexent-start.log'}",
         ),
     )
+    if env_value(STATE / "history.env", "FISCAL_DB_PATH"):
+        checks += (("财政知识图谱", check_fiscal_graph, f"{compose_logs} frontend gateway"),)
     failed = False
     with ThreadPoolExecutor(max_workers=len(checks)) as executor:
         futures = [
@@ -554,6 +615,32 @@ def install_skills(key):
                 ) from None
 
 
+def sync_agent_tools(agent_id, available, key):
+    managed = REQUIRED_TOOLS | {"get_history_asset", "search_history_graph"}
+    desired = {tool.get("origin_name") or tool["class_name"] for tool in available if tool.get("usage") == MCP_NAME} & managed
+    if not REQUIRED_TOOLS <= desired:
+        raise RuntimeError("财政史 MCP 尚未发现全部必需工具。")
+    api("/api/tool/scan_tool", key=key)
+    registry = {
+        tool.get("origin_name") or tool["name"]: tool["tool_id"]
+        for tool in api("/api/tool/list", key=key)
+        if tool.get("usage") == MCP_NAME and tool.get("tool_id") is not None
+    }
+    if not desired <= registry.keys():
+        raise RuntimeError("Nexent 工具注册表尚未同步财政史工具。")
+    draft = api("/api/agent/search_info", method="POST", data={"agent_id": agent_id, "version_no": 0}, key=key)
+    existing = {tool["tool_id"] for tool in draft["tools"]}
+    preserved = {
+        tool["tool_id"] for tool in draft["tools"]
+        if tool.get("usage") != MCP_NAME or (tool.get("origin_name") or tool.get("name")) not in managed
+    }
+    managed_ids = {registry[name] for name in desired}
+    selected = preserved | managed_ids
+    if selected != existing:
+        api("/api/agent/update", method="POST", data={"agent_id": agent_id, "enabled_tool_ids": sorted(selected)}, key=key)
+    return managed_ids, {value for name, value in registry.items() if name in managed}
+
+
 def configure_agent(platform_env, history_env, args):
     auth = api(
         "/api/user/signin",
@@ -597,6 +684,7 @@ def configure_agent(platform_env, history_env, args):
     install_skills(key)
     agents = api("/api/agent/list", key=key)
     agent = next((item for item in agents if item["name"] == AGENT_NAME), None)
+    existed = agent is not None
     if agent is None:
         settings = model_settings(history_env, args)
         models = api("/api/model/list", key=key)["data"]
@@ -632,13 +720,24 @@ def configure_agent(platform_env, history_env, args):
             key=key,
         )
 
+    agent_id = agent["agent_id"]
+    desired, managed = sync_agent_tools(agent_id, available, key) if existed else (set(), set())
     published = api("/api/agent/published_list", key=key)
-    if not any(item["agent_id"] == agent["agent_id"] for item in published):
+    previous = next((item for item in published if item["agent_id"] == agent_id), None)
+    bindings_changed = False
+    if previous is not None and existed:
+        version = api(f"/api/agent/{agent_id}/current_version", key=key)
+        comparison = api(
+            f"/api/agent/{agent_id}/versions/compare", method="POST",
+            data={"version_no_a": version["version_no"], "version_no_b": 0}, key=key,
+        )
+        published_tools = comparison["version_a"]["tools"]
+        bound = {item["tool_id"] for item in published_tools} & managed
+        bindings_changed = bound != desired
+    if previous is None or bindings_changed:
         api(
-            f"/api/agent/{agent['agent_id']}/publish",
-            method="POST",
-            data={"version_name": "财政史研究初版"},
-            key=key,
+            f"/api/agent/{agent_id}/publish", method="POST",
+            data={"version_name": "财政史工具更新" if previous else "财政史研究初版"}, key=key,
         )
     token = env_value(history_env, "HISTORY_NEXENT_API_KEY")
     if not token:
@@ -732,6 +831,8 @@ def main():
     ).splitlines()
     if "history-rag-nexent" not in networks:
         command("docker", "network", "create", "history-rag-nexent")
+    from fiscal_db_migration import migrate_existing_gateway
+    migrate_existing_gateway(COMPOSE)
     build_flags = ("--build",) if args.action == "up" else ()
     start_services(
         "财政史网站",

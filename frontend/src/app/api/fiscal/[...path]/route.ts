@@ -10,7 +10,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     return Response.json({ detail: "未知财政史接口" }, { status: 404 });
   }
 
-  const base = process.env.FISCAL_GATEWAY_URL;
+  const base = process.env.FISCAL_GATEWAY_URL || process.env.BACKEND_BASE_URL;
   if (!base) return Response.json({ detail: "财政史网关尚未配置" }, { status: 503 });
   const authorization = request.headers.get("authorization");
   if (!authorization) return Response.json({ detail: "请输入访问凭据" }, { status: 401 });

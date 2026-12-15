@@ -139,8 +139,6 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     history_mcp = create_history_mcp()
     app.state.history_mcp = history_mcp
-    if history_mcp is not None:
-        app.mount("/internal", history_mcp.streamable_http_app())
 
     # CORS is handled by nginx - no need for FastAPI middleware
 
@@ -207,6 +205,10 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
             Service health status information.
         """
         return {"status": "healthy", "service": "fiscal-history-gateway"}
+
+    # 先注册具体路由，再挂载 /internal，避免 MCP 拦截 Nexent 聊天请求。
+    if history_mcp is not None:
+        app.mount("/internal", history_mcp.streamable_http_app())
 
     return app
 

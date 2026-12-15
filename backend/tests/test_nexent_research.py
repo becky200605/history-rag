@@ -18,6 +18,9 @@ def test_nexent_research_stream_binds_conversation_to_site_user(monkeypatch):
     monkeypatch.setenv("HISTORY_NEXENT_BASE_URL", "https://nexent.example")
     monkeypatch.setenv("HISTORY_NEXENT_API_KEY", "agent-secret")
     monkeypatch.setenv("HISTORY_NEXENT_AGENT_NAME", "research-agent")
+    monkeypatch.setenv("HISTORY_MCP_WEBSITE_ORIGIN", "https://history.example")
+    monkeypatch.delenv("HISTORY_ASSET_BASE_URL", raising=False)
+    monkeypatch.delenv("HISTORY_GRAPH_BASE_URL", raising=False)
     requests = []
     events = [
         {"type": "conversation_created", "content": {"conversation_id": 42}},
@@ -45,6 +48,17 @@ def test_nexent_research_stream_binds_conversation_to_site_user(monkeypatch):
         app.state.nexent_http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
         headers = {"Authorization": "Bearer site-secret"}
         prompt = {"user_id": "member-one", "mode": "comparison", "message": "比较财政收入"}
+        tools = gateway.post(
+            "/internal/history-mcp",
+            json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+            headers={"Accept": "application/json, text/event-stream"},
+        )
+        assert tools.status_code == 200, tools.text
+        assert {tool["name"] for tool in tools.json()["result"]["tools"]} == {
+            "search_history_evidence",
+            "calculate_fiscal_comparison",
+            "verify_fiscal_table",
+        }
         assert gateway.post(CHAT_PATH, json=prompt).status_code == 401
         first = gateway.post(CHAT_PATH, json=prompt, headers=headers)
         assert first.status_code == 200

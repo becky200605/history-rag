@@ -37,6 +37,6 @@ python3 scripts/nexent-local.py check-retrieval
 
 已有 Nexent 容器时，执行 `python3 scripts/nexent-local.py configure --nexent-env /path/to/nexent/deploy/env/.env`，使用该安装的管理员配置。将原有腾讯云 Qdrant 地址、集合名和所需凭据填入本机 `backend/.env`。Embedding 继续使用集合原有模型。若原地址为 `host.docker.internal:6333`，需要先在 Docker 宿主机恢复原端口转发。配置独立的 `HISTORY_NEXENT_MODEL_NAME`、`HISTORY_NEXENT_MODEL_BASE_URL`、`HISTORY_NEXENT_MODEL_API_KEY` 后，可再次执行 `configure` 发布智能体。变量见 [backend/.env.example](backend/.env.example)。
 
-手动部署时，Nexent 通过 Streamable HTTP 访问 Gateway 的 `/internal/history-mcp`。Docker 共用网络下可用 `http://history-rag-gateway:8001/internal/history-mcp`。Gateway 的 `HISTORY_MCP_WEBSITE_ORIGIN` 使用浏览器可访问的网站地址，`HISTORY_NEXENT_BASE_URL` 使用 Nexent 北向网关地址。Gateway 与 Next.js 使用同一个 `HISTORY_NEXENT_PROXY_TOKEN`。
+手动部署时，网站通过 Gateway 的 `/internal/nexent/chat` 发起聊天，Nexent 通过同一 Gateway 的 `/internal/history-mcp` 发现和调用财政史工具。Docker 共用网络下可用 `http://history-rag-gateway:8001/internal/history-mcp`。Gateway 的 `HISTORY_MCP_WEBSITE_ORIGIN` 使用浏览器可访问的网站地址，`HISTORY_NEXENT_BASE_URL` 使用 Nexent 北向网关地址。Gateway 与 Next.js 使用同一个 `HISTORY_NEXENT_PROXY_TOKEN`。
 
 原文 PDF 和解析产物通过 `HISTORY_KNOWLEDGE_DIR` 挂载，目录结构为 `docs/`。MinerU HTTP 解析读取 `MINERU_API_ENABLED` 和 `MINERU_API_TOKEN`。成员 A、B 的服务地址分别通过 `HISTORY_ASSET_BASE_URL` 和 `HISTORY_GRAPH_BASE_URL` 配置，对应读取 `GET /api/assets/{asset_id}` 和 `GET /api/evidence/search?q=...&limit=...`。

@@ -57,3 +57,6 @@ web/
 
 # Local source PDFs should stay out of git history.
 knowledge/docs/*.pdf
+/backend/src/community/fiscal_knowledge/data/salt_corpus.json
+/backend/src/community/fiscal_knowledge/data/source_collations.json
+/backend/.fiscal-local/

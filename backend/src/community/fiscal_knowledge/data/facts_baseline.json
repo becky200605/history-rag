@@ -1,0 +1,69 @@
+{
+  "facts": [
+    {
+      "subject": {
+        "label": "国民党政府",
+        "type_id": "polity"
+      },
+      "predicate_id": "introduced",
+      "object": {
+        "label": "食盐专卖",
+        "type_id": "regime"
+      },
+      "qualifiers": {
+        "time": "1942-01",
+        "time_basis": "reported_event",
+        "region": "国民政府中央制度"
+      },
+      "assertion_kind": "historical_account",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "subject": {
+        "label": "国民党政府",
+        "type_id": "polity"
+      },
+      "predicate_id": "restored",
+      "object": {
+        "label": "食盐征税",
+        "type_id": "regime"
+      },
+      "qualifiers": {
+        "time": "1945-02",
+        "time_basis": "reported_event",
+        "region": "国民政府中央制度"
+      },
+      "assertion_kind": "historical_account",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "subject": {
+        "label": "表3-5：1943年战时附加税收入",
+        "type_id": "observation"
+      },
+      "predicate_id": "measures",
+      "object": {
+        "label": "食盐战时附加税",
+        "type_id": "levy"
+      },
+      "qualifiers": {
+        "time": "1943",
+        "time_basis": "reported_coverage",
+        "region": "原表统计范围",
+        "value": "1202",
+        "unit": "百万元",
+        "coverage": "1943-10 至 1943-12",
+        "coverage_months": 3,
+        "comparison_limit": "只含三个月，不可作为全年同口径收入直接比较"
+      },
+      "assertion_kind": "statistical_observation",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    }
+  ]
+}

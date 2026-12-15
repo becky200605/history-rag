@@ -426,3 +426,12 @@ For production releases, keep environment files on the deployment host and prese
 - `src/config/task_memory_config.py` loads independent task-memory enable/recall switches, deadline, TTL and size bound. `search_and_prepare_task_memory` caches raw matches and rewrites citations only on a copied result for the current state. Two worker slots bound outstanding searches; only the caller merges completed results into state. Cache and vector-runtime locks are separate so background I/O cannot hold the recall admission/cache lock. Writes invalidate cached matches in this process.
 - `TaskMemoryMiddleware.abefore_model` offloads the bounded synchronous recall to a worker, keeping the event loop responsive. Qdrant clients/embedding models are reused; vector stores validate once per collection/runtime. Local clients enable cross-thread SQLite access with task-memory operations serialized. The shared local-client registry uses weak references so idle gateway/indexer clients can release their exclusive storage lock.
 - Latency regression coverage: `tests/test_chat_latency.py` (deferred sync/async answers, endpoint deadline/disabled mode/input validation, late results, cache expiry/eviction/copying, saturation and vector-store reuse). Existing citation middleware tests explicitly cover `inline` compatibility.
+
+
+### 财政史知识审核模块
+
+src/community/fiscal_knowledge 提供来源适配、三个结构化生成阶段和 SQLite 版本事务。Gateway 仅在设置 FISCAL_DB_PATH 时挂载审核路由。审核凭据在 FISCAL_REVIEW_TOKEN 和 FISCAL_REVIEWER_ID 配置。运行 python -m pytest tests/test_fiscal_knowledge.py 可复放真实史料样例及审核发布流程。
+
+只读接口使用独立的 FISCAL_READ_TOKEN。图路径从当前或指定的发布快照取边，正文由既有全局检索器按两份文献过滤。财政证据测试包括 tests/test_fiscal_evidence.py。
+
+财政史前端的版本和实体列表由受读凭据保护的 /api/b/v1/browse 提供。Nexent OpenAPI 仍只暴露两个工具。模型 CLI 的 --audit-file 将原始输出、提示和校验信息写到独立本地文件。

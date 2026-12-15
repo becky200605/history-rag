@@ -1,0 +1,234 @@
+{
+  "concepts": [
+    {
+      "id": "institution",
+      "label": "组织主体",
+      "definition": "史料记载的政权或行政机关的共同上位类别",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    },
+    {
+      "id": "regime",
+      "label": "财政制度",
+      "definition": "一定历史时空下有关征税或专卖的制度安排",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "id": "levy",
+      "label": "税费或收入项目",
+      "definition": "史料列示的税费或收入项，专卖与附加按原口径区分",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    },
+    {
+      "id": "observation",
+      "label": "统计观察",
+      "definition": "特定表、期间和单位下的一项记录",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    },
+    {
+      "id": "rule",
+      "label": "法规或条文",
+      "definition": "具有特定法源和适用范围的文本规范",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    },
+    {
+      "id": "polity",
+      "label": "政权",
+      "definition": "制定或调整制度的历史政权",
+      "parent_id": "institution",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "id": "agency",
+      "label": "行政机关",
+      "definition": "承担法定行政职能的机关或机关类别",
+      "parent_id": "institution",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "introduced",
+      "label": "改行",
+      "definition": "史著记载主体开始执行某制度",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ],
+      "domain": "polity",
+      "range": "regime",
+      "required_qualifiers": [
+        "time",
+        "time_basis"
+      ]
+    },
+    {
+      "id": "restored",
+      "label": "恢复",
+      "definition": "史著记载恢复某项制度",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ],
+      "domain": "polity",
+      "range": "regime",
+      "required_qualifiers": [
+        "time",
+        "time_basis"
+      ]
+    },
+    {
+      "id": "supervised_by",
+      "label": "主管机关",
+      "definition": "条文给制度规定主管机关",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ],
+      "domain": "regime",
+      "range": "agency",
+      "required_qualifiers": [
+        "time",
+        "time_basis"
+      ]
+    },
+    {
+      "id": "designated_authority",
+      "label": "规定辖管机关",
+      "definition": "细则规定辖管机关类别",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ],
+      "domain": "rule",
+      "range": "agency",
+      "required_qualifiers": [
+        "time",
+        "time_basis"
+      ]
+    },
+    {
+      "id": "measures",
+      "label": "统计列示",
+      "definition": "统计观察描述一项收入，保存单位与覆盖范围",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ],
+      "domain": "observation",
+      "range": "levy",
+      "required_qualifiers": [
+        "time",
+        "time_basis",
+        "unit",
+        "value",
+        "coverage",
+        "coverage_months",
+        "comparison_limit"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "id": "national_government",
+      "type_id": "polity",
+      "label": "国民政府",
+      "aliases": [],
+      "definition": "国民政府",
+      "scope_note": "国民党政府仅在指定史著段落内映射为本专题的国民政府",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ],
+      "contextual_aliases": [
+        {
+          "label": "国民党政府",
+          "evidence": [
+            "republic-fiscal-history:page-111-p6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salt_monopoly",
+      "type_id": "regime",
+      "label": "战时食盐专卖",
+      "aliases": [
+        "食盐专卖",
+        "盐专卖",
+        "鹽專賣"
+      ],
+      "definition": "战时食盐专卖",
+      "scope_note": "1942—1945 年中央制度，按事实限定标实际时间",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "id": "salt_tax_regime",
+      "type_id": "regime",
+      "label": "食盐征税",
+      "aliases": [],
+      "definition": "食盐征税",
+      "scope_note": "适用时间依各事实限定",
+      "evidence": [
+        "republic-fiscal-history:page-111-p6"
+      ]
+    },
+    {
+      "id": "salt_bureau",
+      "type_id": "agency",
+      "label": "财政部盐务总局",
+      "aliases": [
+        "財政部鹽務總局",
+        "鹽務總局",
+        "盐务总局"
+      ],
+      "definition": "财政部盐务总局",
+      "scope_note": "战时中央机关，战前盐务稽核总所不在别名映射中",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    },
+    {
+      "id": "salt_surcharge",
+      "type_id": "levy",
+      "label": "食盐战时附加税",
+      "aliases": [
+        "食鹽戰時附加稅"
+      ],
+      "definition": "食盐战时附加税",
+      "scope_note": "表 3-5 独立列项",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    },
+    {
+      "id": "monopoly_revenue",
+      "type_id": "levy",
+      "label": "专卖收入",
+      "definition": "表3-5独立收入栏",
+      "scope_note": "按原表口径，与其余收入栏分列",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    },
+    {
+      "id": "salt_tax_revenue",
+      "type_id": "levy",
+      "label": "盐税收入",
+      "definition": "表3-5独立收入栏",
+      "scope_note": "按原表口径，与其余收入栏分列",
+      "evidence": [
+        "republic-fiscal-history:page-112-p1"
+      ]
+    }
+  ]
+}

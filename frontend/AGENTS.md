@@ -97,3 +97,7 @@ When adding new agent features:
 ## License
 
 This agent architecture is part of the 财政历史智能知识库 project.
+
+## 财政史工作区
+
+`/workspace/fiscal` 延续工作区布局和 PDF 阅读器。前端同源代理只转发许可路径和用户提供的 Bearer 凭据。服务地址由服务端 `FISCAL_GATEWAY_URL` 提供。按发布版本固定查询与证据请求。

@@ -1,0 +1,34 @@
+{
+  "releases": [
+    {
+      "version": "0.1-ontology",
+      "release_id": "811ce2f99ddf6bd188c9d0627db31d786cbc9c68a8e33ed8245f4c3e2d6d8595",
+      "parent_id": null,
+      "facts": 0
+    },
+    {
+      "version": "0.1",
+      "release_id": "81c2fcde0b425819d1f554b65da83d1676c5e676ef75d3ef09d766a25ead2554",
+      "parent_id": "811ce2f99ddf6bd188c9d0627db31d786cbc9c68a8e33ed8245f4c3e2d6d8595",
+      "facts": 3
+    },
+    {
+      "version": "0.2",
+      "release_id": "1e6eccbcfe3827c600c5831dd4f2739bd14ba874cb6a49ac5b9dda77eec9d20b",
+      "parent_id": "81c2fcde0b425819d1f554b65da83d1676c5e676ef75d3ef09d766a25ead2554",
+      "facts": 5
+    },
+    {
+      "version": "0.3-ontology",
+      "release_id": "7afa2e662a2f7ff253e003b9ed3e0c8a03230efad60103cb0f2ee70ac3b77282",
+      "parent_id": "1e6eccbcfe3827c600c5831dd4f2739bd14ba874cb6a49ac5b9dda77eec9d20b",
+      "facts": 5
+    },
+    {
+      "version": "0.3",
+      "release_id": "a7a9bb957c35a3a64d2b0fd383cd3be906b4b8dad12726d3cfbc9d1670828a5a",
+      "parent_id": "7afa2e662a2f7ff253e003b9ed3e0c8a03230efad60103cb0f2ee70ac3b77282",
+      "facts": 10
+    }
+  ]
+}

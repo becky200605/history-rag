@@ -1,0 +1,44 @@
+{
+  "facts": [
+    {
+      "subject": {
+        "label": "鹽專賣",
+        "type_id": "regime"
+      },
+      "predicate_id": "supervised_by",
+      "object": {
+        "label": "財政部鹽務總局",
+        "type_id": "agency"
+      },
+      "qualifiers": {
+        "time": "1942-10-05",
+        "time_basis": "promulgation",
+        "region": "国民政府中央制度"
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    },
+    {
+      "subject": {
+        "label": "盐专卖暂行条例施行细则",
+        "type_id": "rule"
+      },
+      "predicate_id": "designated_authority",
+      "object": {
+        "label": "盐务总局所属各区管理局及附属机关（类别）",
+        "type_id": "agency"
+      },
+      "qualifiers": {
+        "time": "1942-10-05",
+        "time_basis": "promulgation",
+        "region": "实施细则所述适用范围"
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-12-p2"
+      ]
+    }
+  ]
+}

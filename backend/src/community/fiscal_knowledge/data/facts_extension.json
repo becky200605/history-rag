@@ -1,0 +1,107 @@
+{
+  "facts": [
+    {
+      "subject": {
+        "label": "江西区食盐公卖店管理规则",
+        "type_id": "rule"
+      },
+      "predicate_id": "regulates_permission",
+      "object": {
+        "label": "食盐公卖店开设许可",
+        "type_id": "business_permission"
+      },
+      "qualifiers": {
+        "time": "1942年规则",
+        "time_basis": "rule_context",
+        "region": "江西区市县"
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p1"
+      ]
+    },
+    {
+      "subject": {
+        "label": "食盐公卖店开设许可",
+        "type_id": "business_permission"
+      },
+      "predicate_id": "requires_eligibility",
+      "object": {
+        "label": "正当殷实商人或依法组织的合作社承办",
+        "type_id": "operator_eligibility"
+      },
+      "qualifiers": {
+        "time": "1942年规则",
+        "time_basis": "rule_context",
+        "region": "江西区市县"
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p4"
+      ]
+    },
+    {
+      "subject": {
+        "label": "食盐公卖店开设许可",
+        "type_id": "business_permission"
+      },
+      "predicate_id": "requires_prerequisite",
+      "object": {
+        "label": "依规则第十四条规定数额缴纳保证金",
+        "type_id": "prerequisite"
+      },
+      "qualifiers": {
+        "time": "1942年规则",
+        "time_basis": "rule_context",
+        "region": "江西区市县",
+        "sequence": 1
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    },
+    {
+      "subject": {
+        "label": "食盐公卖店开设许可",
+        "type_id": "business_permission"
+      },
+      "predicate_id": "requires_prerequisite",
+      "object": {
+        "label": "经该管盐专卖机关审查合格并登记",
+        "type_id": "prerequisite"
+      },
+      "qualifiers": {
+        "time": "1942年规则",
+        "time_basis": "rule_context",
+        "region": "江西区市县",
+        "sequence": 2
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    },
+    {
+      "subject": {
+        "label": "食盐公卖店开设许可",
+        "type_id": "business_permission"
+      },
+      "predicate_id": "requires_prerequisite",
+      "object": {
+        "label": "取得销盐许可证后方可开始营业",
+        "type_id": "prerequisite"
+      },
+      "qualifiers": {
+        "time": "1942年规则",
+        "time_basis": "rule_context",
+        "region": "江西区市县",
+        "sequence": 3
+      },
+      "assertion_kind": "legal_rule",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    }
+  ]
+}

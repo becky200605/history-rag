@@ -1,11 +1,16 @@
 "use client";
 
+import { Network } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 import {
   Sidebar,
-  SidebarHeader,
   SidebarContent,
   SidebarFooter,
   SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -29,6 +34,14 @@ export function WorkspaceSidebar({
   user?: WorkspaceUser | null;
 }) {
   const { open: isSidebarOpen } = useSidebar();
+  const pathname = usePathname();
+  const fiscalMenu = (
+    <SidebarMenuItem className="mx-2">
+      <SidebarMenuButton asChild isActive={pathname === "/workspace/fiscal"} tooltip="财政知识图谱">
+        <Link href="/workspace/fiscal"><Network /><span>财政知识图谱</span></Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
   return (
     <>
       <Sidebar
@@ -48,6 +61,7 @@ export function WorkspaceSidebar({
               <WorkspaceLogo />
               <WorkspaceNavChatList />
               <WorkspaceHeader />
+              <SidebarMenu>{fiscalMenu}</SidebarMenu>
               <RecentChatList />
             </>
           ) : (
@@ -55,6 +69,7 @@ export function WorkspaceSidebar({
               <WorkspaceLogo />
               <WorkspaceNavChatList />
               <WorkspaceHeader />
+              {fiscalMenu}
               <WorkspaceUserNav user={user ?? undefined} />
             </SidebarMenu>
           )}

@@ -1,0 +1,10 @@
+models:
+  - name: fiscal-review-model
+    use: langchain_openai:ChatOpenAI
+    model: "$FISCAL_MODEL_ID"
+    base_url: "$FISCAL_MODEL_BASE_URL"
+    api_key: "$FISCAL_MODEL_API_KEY"
+    when_thinking_disabled:
+      temperature: 0
+sandbox:
+  use: src.sandbox.local:LocalSandboxProvider

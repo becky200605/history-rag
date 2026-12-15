@@ -341,6 +341,7 @@ export function KnowledgePdfReader({
   focusedPdfPageNo,
   focusedParagraphNo,
   focusedParagraphText,
+  evidencePage,
 }: {
   documentUrl: string;
   initialPdfPageNo?: number;
@@ -351,6 +352,7 @@ export function KnowledgePdfReader({
   focusedPdfPageNo?: number | null;
   focusedParagraphNo?: number | null;
   focusedParagraphText?: string | null;
+  evidencePage?: { data: KnowledgeStructuredPage; imageUrl: string };
 }) {
   const router = useRouter();
   const pdfViewportRef = useRef<HTMLDivElement | null>(null);
@@ -364,7 +366,8 @@ export function KnowledgePdfReader({
   const [mode, setMode] = useState<ReaderMode>("pdf");
   const [sourceLanguage, setSourceLanguage] =
     useState<TranslationSourceLanguage>("en");
-  const [showStructure, setShowStructure] = useState(true);
+  const [showStructure, setShowStructure] = useState(!evidencePage);
+  const [evidenceImageFailed, setEvidenceImageFailed] = useState(false);
   const [currentPdfPageNo, setCurrentPdfPageNo] = useState<number>(
     Math.max(initialPdfPageNo, 1),
   );
@@ -418,6 +421,12 @@ export function KnowledgePdfReader({
     setCopiedParagraphKey(null);
     setHoveredKey(null);
 
+    if (evidencePage) {
+      setPreviousPageData(null);
+      setPageState({ status: "ready", data: evidencePage.data });
+      return;
+    }
+
     const previousPagePromise =
       currentPdfPageNo > 1
         ? getKnowledgeStructuredPageForDocumentUrl(documentUrl, {
@@ -450,7 +459,7 @@ export function KnowledgePdfReader({
     return () => {
       cancelled = true;
     };
-  }, [currentPdfPageNo, documentUrl]);
+  }, [currentPdfPageNo, documentUrl, evidencePage]);
 
   useEffect(() => {
     const closeMenu = (event: Event) => {
@@ -484,8 +493,8 @@ export function KnowledgePdfReader({
     String(layoutHint ?? "").toLowerCase() === "vertical";
   const pageImageUrl = useMemo(
     () =>
-      buildKnowledgePageImageURLForDocumentUrl(documentUrl, currentPdfPageNo),
-    [currentPdfPageNo, documentUrl],
+      evidencePage?.imageUrl ?? buildKnowledgePageImageURLForDocumentUrl(documentUrl, currentPdfPageNo),
+    [currentPdfPageNo, documentUrl, evidencePage],
   );
 
   const translationCacheKey = useMemo(() => {
@@ -670,10 +679,10 @@ export function KnowledgePdfReader({
       if (pageCount && page > pageCount) {
         return;
       }
-      setCurrentPdfPageNo(page);
+      if (!evidencePage) setCurrentPdfPageNo(page);
       setPageInputValue("");
     },
-    [pageCount],
+    [pageCount, evidencePage],
   );
 
   const openContextMenu = useCallback(
@@ -1056,19 +1065,21 @@ export function KnowledgePdfReader({
       />
       <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 py-2.5 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex items-center gap-1">
+          {evidencePage ? <span className="text-sm font-medium">PDF 第 {currentPdfPageNo} 页</span> : <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
               className="size-8 rounded-xl"
               onClick={() => goToPage(currentPdfPageNo - 1)}
-              disabled={currentPdfPageNo <= 1}
+              disabled={Boolean(evidencePage) || currentPdfPageNo <= 1}
             >
               <ChevronLeftIcon className="size-4" />
             </Button>
             <div className="flex items-center gap-1.5 px-2 text-sm font-medium text-slate-600">
               <Input
                 type="text"
+                readOnly={Boolean(evidencePage)}
+                aria-label="PDF 页码"
                 className="focus-visible:ring-primary/30 h-7 w-12 rounded-md border-slate-200 bg-white px-1 text-center text-xs shadow-sm"
                 value={
                   pageInputValue !== ""
@@ -1095,11 +1106,11 @@ export function KnowledgePdfReader({
               size="icon"
               className="size-8 rounded-xl"
               onClick={() => goToPage(currentPdfPageNo + 1)}
-              disabled={pageCount ? currentPdfPageNo >= pageCount : false}
+              disabled={Boolean(evidencePage) || (pageCount ? currentPdfPageNo >= pageCount : false)}
             >
               <ChevronRightIcon className="size-4" />
             </Button>
-          </div>
+          </div>}
 
           <div className="hidden min-w-0 md:block">
             <div className="truncate text-sm font-medium text-slate-900">
@@ -1111,7 +1122,7 @@ export function KnowledgePdfReader({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        {!evidencePage && <div className="flex items-center gap-2">
           {mode === "translation" && (
             <div className="mr-4 flex items-center gap-1 rounded-xl bg-slate-100/50 p-1 ring-1 ring-slate-200/50">
               {LANGUAGE_OPTIONS.map((option) => (
@@ -1170,7 +1181,7 @@ export function KnowledgePdfReader({
           <div className="hidden border-l border-slate-200 pl-3 text-[11px] font-medium text-slate-400 md:block">
             双栏对照模式
           </div>
-        </div>
+        </div>}
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -1212,7 +1223,9 @@ export function KnowledgePdfReader({
                       width: `${pageWidth * displayScale}px`,
                       height: "auto",
                     }}
+                    onError={evidencePage ? () => setEvidenceImageFailed(true) : undefined}
                     onLoad={(event) => {
+                      setEvidenceImageFailed(false);
                       const image = event.currentTarget;
                       setPageImageSize({
                         width: image.clientWidth,
@@ -1220,6 +1233,7 @@ export function KnowledgePdfReader({
                       });
                     }}
                   />
+                  {evidenceImageFailed && <p role="status" className="p-4 text-sm">页图暂不可用，可打开原 PDF 查看该页。</p>}
                   <div className="absolute inset-0 overflow-hidden">
                     {renderParagraphItems.map((item) => {
                       if (
@@ -1285,7 +1299,7 @@ export function KnowledgePdfReader({
               </div>
             </div>
 
-            {showStructure && (
+            {showStructure && !evidencePage && (
               <div className="min-h-0 min-w-0 overflow-hidden border-t border-slate-200 bg-zinc-50/30 xl:border-t-0 xl:border-l">
                 <KnowledgeSidePane
                   currentPdfPageNo={currentPdfPageNo}

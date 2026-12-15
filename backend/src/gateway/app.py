@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -11,6 +12,8 @@ from src.gateway.config import get_gateway_config
 from src.gateway.routers import (
     artifacts,
     chunked_upload,
+    fiscal_evidence,
+    fiscal_knowledge,
     knowledge,
     logs,
     mcp,
@@ -178,6 +181,10 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     # Knowledge Base API is mounted at /api/knowledge
     app.include_router(knowledge.router)
+
+    if os.getenv('FISCAL_DB_PATH'):
+        app.include_router(fiscal_knowledge.router)
+        app.include_router(fiscal_evidence.router)
 
     # User Knowledge API is mounted at /api/users/{user_id}/knowledge
     app.include_router(user_knowledge.router)

@@ -285,3 +285,12 @@ Your unwavering commitment and expertise have been the driving force behind 财�
 知识库支持按目录浏览书籍卡片，在书籍详情中查看摘要、PDF 书签和已识别的章节目录。章节链接只使用能够核对的 PDF 页码；缺少对应关系时保留印刷页码，不猜测跳转位置。
 
 模型密钥通过环境变量提供；本地配置中的 `MINIMAX_API_KEY` 和 `DEEPSEEK_MODEL_API_KEY` 可放入 `backend/.env`。生产环境文件 `backend/.production.env`、`frontend/.production.env` 留在服务器上，不纳入版本控制。发布代码时保留服务器维护的模型列表、环境变量、数据库、知识库文件和 LangGraph 检查点挂载。
+
+
+### 财政史本体与证据审核
+
+队友部署和 Nexent 对接见 [B 模块交付说明](backend/deploy/fiscal/README.md)。隔离开发时可使用经授权交接的战时食盐专卖五页选段生成待审核本体和事实候选。详见 [候选审阅及本地命令](docs/fiscal-knowledge-review.md)。
+
+已发布版本可按事实和原文证据查询。API-to-MCP 可导入 /api/b/v1/openapi.json 的两个只读操作。
+
+打开 `/workspace/fiscal` 可查看图谱、原文与审核界面。启动前端前设置服务端 `FISCAL_GATEWAY_URL`，界面分别使用 B 的读取和审核凭据。

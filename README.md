@@ -23,7 +23,7 @@
 
 GitHub Actions 在拉取请求、`main` 推送和手动触发时运行。检查包括 Python 后端测试、财政史服务的 Ruff 检查、Next.js 生产构建，以及 Shell 和 Compose 配置校验。全仓 Ruff 问题单独报告。测试和构建使用本地占位配置。
 
-## 成员 C 的 Nexent 接入
+## Nexent 接入
 
 网站入口为 `/workspace/history-research`。Next.js 使用网站登录态调用 Gateway，后者对接 Nexent 北向会话并转发流式回答、工具状态和史料引用。Nexent 智能体、财政史 MCP 配置和 Skill 安装均由本机启动脚本生成，三个 Skill 源文件位于 [skills/nexent](skills/nexent/)。财政史 MCP 提供共享史料检索、财政比较、表格核验，以及按需连接成员 A 的资产和标准表、成员 B 的联合检索和图谱证据。
 

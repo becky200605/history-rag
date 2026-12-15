@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, nullcontext
@@ -7,8 +8,10 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from src.community.fiscal_knowledge import evidence_api, review_api
 from src.config.app_config import get_app_config
 from src.gateway.config import get_gateway_config
+from src.gateway.fiscal_nexent import router as fiscal_nexent_router
 from src.gateway.history_mcp import create_history_mcp
 from src.gateway.routers import (
     artifacts,
@@ -187,6 +190,11 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     # Knowledge Base API is mounted at /api/knowledge
     app.include_router(knowledge.router)
+
+    if os.getenv("FISCAL_DB_PATH"):
+        app.include_router(review_api.router)
+        app.include_router(evidence_api.router)
+        app.include_router(fiscal_nexent_router)
 
     # User Knowledge API is mounted at /api/users/{user_id}/knowledge
     app.include_router(user_knowledge.router)

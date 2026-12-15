@@ -1,0 +1,85 @@
+{
+  "concepts": [
+    {
+      "id": "business_permission",
+      "label": "经营许可流程",
+      "definition": "开设公卖店时申请、审查及许可的法规条件",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    },
+    {
+      "id": "prerequisite",
+      "label": "许可前置条件",
+      "definition": "条文规定的申请、审查及启动营业前的要求",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    },
+    {
+      "id": "operator_eligibility",
+      "label": "承办主体资格",
+      "definition": "条文允许承办公卖店的主体类别",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p4"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "regulates_permission",
+      "label": "规范许可流程",
+      "definition": "地方规则规定经营许可流程",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p1"
+      ],
+      "domain": "rule",
+      "range": "business_permission",
+      "required_qualifiers": [
+        "region"
+      ]
+    },
+    {
+      "id": "requires_prerequisite",
+      "label": "要求前置条件",
+      "definition": "法条规定的资格或前置程序",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ],
+      "domain": "business_permission",
+      "range": "prerequisite",
+      "required_qualifiers": [
+        "region"
+      ]
+    },
+    {
+      "id": "requires_eligibility",
+      "label": "要求主体资格",
+      "definition": "条文规定允许承办的主体类别",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p4"
+      ],
+      "domain": "business_permission",
+      "range": "operator_eligibility",
+      "required_qualifiers": [
+        "region"
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "id": "salt_shop_permission",
+      "type_id": "business_permission",
+      "label": "食盐公卖店开设许可",
+      "aliases": [
+        "公卖店",
+        "食盐公卖店"
+      ],
+      "definition": "食盐公卖店开设许可",
+      "scope_note": "江西区规定的程序，实际获准需要另一份证据",
+      "evidence": [
+        "jiangxi-salt-regulations:page-36-p3"
+      ]
+    }
+  ]
+}

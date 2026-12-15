@@ -40,3 +40,9 @@ python3 scripts/nexent-local.py check-retrieval
 手动部署时，网站通过 Gateway 的 `/internal/nexent/chat` 发起聊天，Nexent 通过同一 Gateway 的 `/internal/history-mcp` 发现和调用财政史工具。Docker 共用网络下可用 `http://history-rag-gateway:8001/internal/history-mcp`。Gateway 的 `HISTORY_MCP_WEBSITE_ORIGIN` 使用浏览器可访问的网站地址，`HISTORY_NEXENT_BASE_URL` 使用 Nexent 北向网关地址。Gateway 与 Next.js 使用同一个 `HISTORY_NEXENT_PROXY_TOKEN`。
 
 原文 PDF 和解析产物通过 `HISTORY_KNOWLEDGE_DIR` 挂载，目录结构为 `docs/`。MinerU HTTP 解析读取 `MINERU_API_ENABLED` 和 `MINERU_API_TOKEN`。成员 A、B 的服务地址分别通过 `HISTORY_ASSET_BASE_URL` 和 `HISTORY_GRAPH_BASE_URL` 配置，对应读取 `GET /api/assets/{asset_id}` 和 `GET /api/evidence/search?q=...&limit=...`。
+
+## 财政史本体与证据审核
+
+在 `/workspace/fiscal` 浏览发布版图谱、核查原文及审核候选。部署、凭据和证据定位见 [B 模块交付说明](backend/deploy/fiscal/README.md)，半自动知识候选流程见 [候选审阅及本地命令](docs/fiscal-knowledge-review.md)。
+
+API-to-MCP 可导入 B 的两个只读工具。已有 Nexent Streamable HTTP 工具可通过团队 Gateway 的 `GET /api/evidence/search` 读取同一发布库，保留既有的 A 模块资产与共享正文检索。

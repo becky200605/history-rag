@@ -66,3 +66,8 @@ web/
 .nexent-local/
 .langgraph_api/
 *.log
+
+# B 模块的本地审阅库与授权史料夹具
+/backend/.fiscal-local/
+/backend/src/community/fiscal_knowledge/data/salt_corpus.json
+/backend/src/community/fiscal_knowledge/data/source_collations.json

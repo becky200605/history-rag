@@ -19,6 +19,14 @@ from .table_parser import extract_cells
 app = FastAPI(title="财政历史档案模块一 MCP 工具", version="0.2.0")
 
 
+@app.get("/asset-console", include_in_schema=False)
+def asset_console():
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+
+    return FileResponse(Path(__file__).resolve().parents[3] / "deploy" / "module1" / "asset-console.html", media_type="text/html")
+
+
 def require(asset_id: str, kind: str | None = None, version: int | None = None) -> dict:
     item = get(asset_id, version)
     if not item or (kind and item["kind"] != kind):

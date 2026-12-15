@@ -1,0 +1,5 @@
+module1.sqlite3*
+data/
+*.log
+__pycache__/
+.env

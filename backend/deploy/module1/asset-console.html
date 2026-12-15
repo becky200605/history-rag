@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>财政档案资产与质量核验</title>
+<style>
+body{font:16px system-ui;max-width:1080px;margin:36px auto;padding:0 20px;color:#162638}
+form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}label{display:grid;gap:5px}
+input,select,button{font:inherit;padding:8px}button{cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:16px}
+th,td{padding:10px;border-bottom:1px solid #dce5ed;text-align:left;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:#f3f6f8;padding:16px}
+</style>
+<h1>财政档案资产与质量核验</h1>
+<form id="filters">
+<label>查看类型<select name="view"><option value="assets">资产</option><option value="quality">质量问题</option></select></label>
+<label>文献 ID<input name="document_id" placeholder="留空查看全部"></label>
+<label>资产类型<input name="kind" placeholder="例如 table"></label>
+<label>问题状态<select name="state"><option value="">全部</option><option value="open">待处理</option><option value="corrected">已修订</option><option value="kept_original">保留原值</option><option value="unverifiable">暂无法确认</option></select></label>
+<button>查询</button>
+</form>
+<p id="status" role="status"></p>
+<table><thead><tr><th>类型</th><th>名称或问题</th><th>状态</th><th>版本</th><th>详情</th></tr></thead><tbody id="rows"></tbody></table>
+<pre id="detail" hidden></pre>
+<script>
+const form = document.querySelector('#filters');
+const rows = document.querySelector('#rows');
+const detail = document.querySelector('#detail');
+const status = document.querySelector('#status');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  rows.replaceChildren();
+  detail.hidden = true;
+  status.textContent = '正在查询';
+  const values = new FormData(form);
+  const quality = values.get('view') === 'quality';
+  const body = {};
+  for (const key of ['document_id', quality ? 'state' : 'kind']) {
+    const value = String(values.get(key)).trim();
+    if (value) body[key] = value;
+  }
+  try {
+    const reply = await fetch(new URL(quality ? 'quality/issues' : 'assets/query', location.href), {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    if (!reply.ok) throw new Error('HTTP ' + reply.status);
+    const records = (await reply.json())[quality ? 'issues' : 'assets'];
+    status.textContent = records.length ? '共 ' + records.length + ' 条' : '没有匹配的记录';
+    for (const item of records) {
+      const payload = item.payload || {};
+      const row = rows.insertRow();
+      for (const value of [item.kind, payload.title || payload.reason || item.asset_id, payload.state || payload.verification || '未标注', item.version]) {
+        row.insertCell().textContent = value ?? '';
+      }
+      const button = document.createElement('button');
+      button.textContent = '查看';
+      button.addEventListener('click', () => {
+        detail.textContent = JSON.stringify(item, null, 2);
+        detail.hidden = false;
+      });
+      row.insertCell().append(button);
+    }
+  } catch (error) {
+    status.textContent = '查询失败：' + error.message;
+  }
+});
+</script>
+</html>

@@ -1,0 +1,542 @@
+"""Nexent API-to-MCP contract for fiscal archive module one.
+
+Run `uvicorn main:app`. Source capabilities and new assets use local storage.
+"""
+from __future__ import annotations
+
+import os
+from decimal import Decimal
+from typing import Any, Literal
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel, Field, model_validator
+
+from models import ReconcileRequest, Source, amount
+from standalone import dispatch, gateway, filename, page_image
+from store import get, list_assets, put
+from table_parser import extract_cells
+
+app = FastAPI(title="财政历史档案模块一 MCP 工具", version="0.2.0")
+
+
+@app.get("/asset-console", include_in_schema=False)
+def asset_console():
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+
+    return FileResponse(Path(__file__).with_name("asset-console.html"), media_type="text/html")
+
+
+def require(asset_id: str, kind: str | None = None, version: int | None = None) -> dict:
+    item = get(asset_id, version)
+    if not item or (kind and item["kind"] != kind):
+        raise HTTPException(404, "资产或版本不存在")
+    return item
+
+
+def save(kind: str, payload: dict, document_id: str | None, actor: str,
+         reason: str, asset_id: str | None = None,
+         expected_version: int | None = None) -> dict:
+    try:
+        return put(kind, payload, document_id, actor, reason,
+                   asset_id, expected_version)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+# Eleven original capabilities. A mapping is configured only after checking the
+# real source route and schema. Missing mappings return 503 rather than mock data.
+LEGACY_TOOLS = {
+    "ingest_files": "接入扫描件、文本、图片及批量上传",
+    "get_ingestion_status": "读取解析状态及失败原因",
+    "manage_document": "重解析、重建索引或删除文献",
+    "extract_book_metadata": "抽取文献编目字段",
+    "review_book_metadata": "修改、确认或重新生成编目字段",
+    "get_book_outline": "读取书签或已识别的目录",
+    "get_structured_page": "按页读取结构化段落与原文位置",
+    "translate_page": "翻译页面并保留原文",
+    "book_search": "先按书名、时期和目录选择文献",
+    "knowledge_search": "在选定文献中检索证据",
+    "knowledge_locate": "根据引用定位原始页和段落",
+}
+
+
+class UploadItem(BaseModel):
+    filename: str
+    content_base64: str
+    content_type: str = "application/pdf"
+
+
+class UploadInput(BaseModel):
+    files: list[UploadItem] = Field(min_length=1)
+    folder_path: str | None = None
+    language_hint: str | None = None
+    layout_hint: str | None = None
+    document_type_hint: str | None = None
+    on_duplicate: Literal["skip", "store"] = "skip"
+
+
+class FilenameInput(BaseModel):
+    filename: str
+
+
+class StatusInput(BaseModel):
+    filename: str | None = None
+
+
+class ManageInput(BaseModel):
+    filename: str
+    action: Literal["reparse", "reindex", "build-index", "delete"]
+
+
+class MetadataInput(BaseModel):
+    filename: str
+    type: str | None = None
+    folder: str | None = None
+    categories: list[str] | None = None
+    eras: list[str] | None = None
+    regions: list[str] | None = None
+    keywords: list[str] | None = None
+    summary: str | None = None
+    author: str | None = None
+    publisher: str | None = None
+    publication_year: str | None = None
+    coverage_period: str | None = None
+
+
+class StructuredPageInput(FilenameInput):
+    page_no: int | None = Field(default=None, ge=1)
+    pdf_page_no: int | None = Field(default=None, ge=1)
+
+
+class TranslationBlock(BaseModel):
+    key: str
+    text: str
+
+
+class TranslateInput(FilenameInput):
+    paragraphs: list[TranslationBlock] = Field(min_length=1)
+    source_language_hint: str | None = None
+
+
+class BookSearchInput(BaseModel):
+    query: str
+    knowledge_folders: list[str] = []
+
+
+class KnowledgeSearchInput(BaseModel):
+    query: str
+    doc_ids: list[str] | None = None
+    folder_path: list[str] | None = None
+
+
+class LocateInput(BaseModel):
+    doc_id: str | None = None
+    filename: str | None = None
+    page_no: int | None = Field(default=None, ge=1)
+    pdf_page_no: int | None = Field(default=None, ge=1)
+    paragraph_no: int | None = Field(default=None, ge=1)
+
+
+LEGACY_INPUTS = {
+    "ingest_files": UploadInput,
+    "get_ingestion_status": StatusInput,
+    "manage_document": ManageInput,
+    "extract_book_metadata": FilenameInput,
+    "review_book_metadata": MetadataInput,
+    "get_book_outline": FilenameInput,
+    "get_structured_page": StructuredPageInput,
+    "translate_page": TranslateInput,
+    "book_search": BookSearchInput,
+    "knowledge_search": KnowledgeSearchInput,
+    "knowledge_locate": LocateInput,
+}
+
+
+def register_legacy(name: str, description: str) -> None:
+    async def call(request) -> dict:
+        return await dispatch(name, request.model_dump(exclude_none=True))
+    call.__name__ = name
+    call.__annotations__["request"] = LEGACY_INPUTS[name]
+    app.add_api_route("/original/" + name.replace("_", "-"), call, methods=["POST"],
+                      operation_id=name, summary=description, tags=["独立文献能力"])
+
+
+for _name, _description in LEGACY_TOOLS.items():
+    register_legacy(_name, _description)
+
+
+@app.get("/source/{doc_id}/page-image/{page_no}", include_in_schema=False)
+def source_page_image(doc_id: str, page_no: int) -> Response:
+    raw, media_type = page_image(doc_id, page_no)
+    return Response(raw, media_type=media_type)
+
+
+class Change(BaseModel):
+    asset_id: str | None = None
+    expected_version: int | None = None
+    document_id: str | None = None
+    actor: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+    payload: dict[str, Any]
+
+
+class IdRequest(BaseModel):
+    asset_id: str
+    version: int | None = Field(default=None, ge=1)
+
+
+class FolderProposal(BaseModel):
+    moves: list[dict[str, str]] = Field(min_length=1)
+    actor: str
+
+
+@app.post("/folders/preview", operation_id="preview_folder_reorganization", tags=["接入"])
+def preview_folder_reorganization(req: FolderProposal) -> dict:
+    for move in req.moves:
+        if not all(k in move for k in ("filename", "from_folder", "to_folder")):
+            raise HTTPException(422, "每条移动须有 filename、from_folder、to_folder")
+        filename(move["filename"])
+    return save("folder_proposal", {"moves": req.moves, "state": "pending"},
+                None, req.actor, "生成目录调整预览")
+
+
+@app.post("/folders/commit", operation_id="commit_folder_reorganization", tags=["接入"])
+async def commit_folder_reorganization(req: IdRequest) -> dict:
+    proposal = require(req.asset_id, "folder_proposal")
+    if proposal["payload"]["state"] != "pending" or req.version != proposal["version"]:
+        raise HTTPException(409, "需要当前待确认版本的预览")
+    listing = await gateway("GET", "/uploads/list", params={"include_descendants": True})
+    current = {item.get("filename"): item.get("folder") or ""
+               for item in listing.get("files", [])}
+    for move in proposal["payload"]["moves"]:
+        if move["filename"] not in current or current[move["filename"]] != move["from_folder"]:
+            raise HTTPException(409, f"目录已变化，请重新预览：{move['filename']}")
+    results = []
+    applied = []
+    try:
+        for move in proposal["payload"]["moves"]:
+            actual = filename(move["filename"])
+            result = await gateway("PATCH", "/uploads/" + actual + "/metadata",
+                                   json={"folder": move["to_folder"]})
+            applied.append(move)
+            results.append({"filename": move["filename"], "result": result})
+    except HTTPException as exc:
+        rollback_errors = []
+        for move in reversed(applied):
+            try:
+                await gateway("PATCH", "/uploads/" + filename(move["filename"]) + "/metadata",
+                              json={"folder": move["from_folder"]})
+            except HTTPException as rollback_exc:
+                rollback_errors.append({"filename": move["filename"], "error": str(rollback_exc.detail)})
+        raise HTTPException(502, {"failed": str(exc.detail), "rollback_errors": rollback_errors}) from exc
+    # Record success only after the actual source operation succeeds.
+    saved = save("folder_proposal", {**proposal["payload"], "state": "applied",
+                                    "upstream_result": results}, None,
+                 "system", "逐条确认后执行目录调整", req.asset_id, req.version)
+    return saved
+
+
+@app.post("/paragraph/correct", operation_id="correct_paragraph", tags=["文本"])
+def correct_paragraph(req: Change) -> dict:
+    if not req.payload.get("source") or not req.payload.get("corrected_text"):
+        raise HTTPException(422, "需提供原文位置和修订文本")
+    if req.asset_id:
+        previous = require(req.asset_id, "paragraph")
+        req.payload.setdefault("recognized_original", previous["payload"].get("recognized_original"))
+    else:
+        if "recognized_original" not in req.payload:
+            raise HTTPException(422, "首次修订需提供识别原值")
+    return save("paragraph", req.payload, req.document_id, req.actor, req.reason,
+                req.asset_id, req.expected_version)
+
+
+class TableCell(BaseModel):
+    cell_id: str
+    row: int = Field(ge=0)
+    column: int = Field(ge=0)
+    rowspan: int = Field(default=1, ge=1)
+    colspan: int = Field(default=1, ge=1)
+    raw: str | None = None
+    normalized: str | None = None
+    row_header: list[str] = []
+    column_header: list[str] = []
+    unit: str | None = None
+    unit_source: Source | None = None
+    source: Source
+    footnote_ids: list[str] = []
+    verification: Literal["unverified", "partial", "verified"] = "unverified"
+
+
+class TableInput(BaseModel):
+    document_id: str
+    title: str
+    cells: list[TableCell] = []
+    raw_table: str | None = None
+    source: Source
+    actor: str
+    footnotes: list[dict] = []
+    continuation_of: str | None = None
+
+    @model_validator(mode="after")
+    def unique_cells(self):
+        ids = [c.cell_id for c in self.cells]
+        positions = [(c.row, c.column) for c in self.cells]
+        if len(ids) != len(set(ids)) or len(positions) != len(set(positions)):
+            raise ValueError("单元格标识及行列位置须唯一")
+        return self
+
+
+@app.post("/tables/structure", operation_id="parse_table_structure", tags=["表格"])
+def parse_table_structure(req: TableInput) -> dict:
+    """Register a checked parser output as a cell-level table, retaining sources."""
+    if req.source.document_id != req.document_id:
+        raise HTTPException(422, "表格来源文献不一致")
+    if not req.cells:
+        if not req.raw_table:
+            raise HTTPException(422, "需要解析所得表格 HTML/Markdown 或人工录入的单元格")
+        try:
+            req.cells = [TableCell.model_validate(cell) for cell in
+                         extract_cells(req.raw_table, req.source.model_dump())]
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    table = save("table", req.model_dump(), req.document_id, req.actor, "登记表格结构")
+    for cell in req.cells:
+        if not cell.unit or not cell.row_header or not cell.column_header:
+            save("quality_issue", {
+                "asset_id": table["asset_id"], "cell_id": cell.cell_id,
+                "state": "open", "processing": "completed", "verification": "unverified",
+                "availability": "restricted", "source": cell.source.model_dump(),
+                "reason": "单位或表头缺失", "evidence": "自动结构检查",
+            }, req.document_id, "system", "结构化表格质量检查")
+    return table
+
+
+@app.post("/tables/correct", operation_id="correct_table_structure", tags=["表格"])
+def correct_table_structure(req: Change) -> dict:
+    if not req.asset_id or req.expected_version is None:
+        raise HTTPException(422, "修改表格必须指定资产和预期版本")
+    old = require(req.asset_id, "table")
+    merged = {**old["payload"], **req.payload}
+    validated = TableInput.model_validate(merged)
+    return save("table", validated.model_dump(), old["document_id"],
+                req.actor, req.reason, req.asset_id, req.expected_version)
+
+
+class CellQuery(BaseModel):
+    table_id: str
+    cell_id: str
+    version: int | None = None
+
+
+@app.post("/tables/cell-context", operation_id="get_cell_context", tags=["表格"])
+def get_cell_context(req: CellQuery) -> dict:
+    table = require(req.table_id, "table", req.version)
+    cell = next((c for c in table["payload"]["cells"] if c["cell_id"] == req.cell_id), None)
+    if cell is None:
+        raise HTTPException(404, "单元格不存在")
+    notes = [n for n in list_assets("explanatory_note")
+             if req.table_id in n["payload"].get("table_ids", [])]
+    semantics = [n for n in list_assets("cell_semantics")
+                 if n["payload"].get("table_id") == req.table_id
+                 and n["payload"].get("cell_id") == req.cell_id]
+    return {"table_id": req.table_id, "table_version": table["version"],
+            "title": table["payload"]["title"], "cell": cell,
+            "explanatory_notes": notes, "cell_semantics": semantics[:1],
+            "source": cell["source"], "superseded": table["superseded"]}
+
+
+@app.post("/tables/reconcile", operation_id="reconcile_table_total", tags=["表格"])
+def reconcile_table_total(req: ReconcileRequest) -> dict:
+    if not req.included_terms_confirmed or not req.unit.strip():
+        return {"status": "unverifiable", "reason": "分项范围或单位尚未确认"}
+    calculated = sum((amount(t.value) for t in req.terms), Decimal(0))
+    reported = amount(req.reported_total.value)
+    return {"status": "match" if calculated == reported else "difference_pending_review",
+            "calculated_total": str(calculated), "reported_total": str(reported),
+            "difference": str(reported-calculated), "unit": req.unit,
+            "rounding_rule": req.rounding_rule,
+            "component_sources": [t.source.model_dump() for t in req.terms],
+            "total_source": req.reported_total.source.model_dump()}
+
+
+@app.post("/images/extract", operation_id="extract_image_assets", tags=["图片"])
+def extract_image_assets(req: Change) -> dict:
+    """Register image regions already extracted by the source parser."""
+    if not req.document_id or not req.payload.get("source") or not req.payload.get("regions"):
+        raise HTTPException(422, "需提供文献、来源页与已解析的图片区域")
+    return save("image", req.payload, req.document_id, req.actor, req.reason,
+                req.asset_id, req.expected_version)
+
+
+@app.post("/images/link-context", operation_id="link_image_context", tags=["图片"])
+def link_image_context(req: Change) -> dict:
+    if not req.asset_id or req.expected_version is None:
+        raise HTTPException(422, "需指定图片资产和版本")
+    old = require(req.asset_id, "image")
+    return save("image", {**old["payload"], **req.payload}, old["document_id"],
+                req.actor, req.reason, req.asset_id, req.expected_version)
+
+
+class IssueQuery(BaseModel):
+    document_id: str | None = None
+    state: str | None = None
+
+
+@app.post("/quality/issues", operation_id="list_quality_issues", tags=["质量"])
+def list_quality_issues(req: IssueQuery) -> dict:
+    issues = list_assets("quality_issue", req.document_id)
+    if req.state:
+        issues = [i for i in issues if i["payload"].get("state") == req.state]
+    return {"issues": issues}
+
+
+@app.post("/quality/resolve", operation_id="resolve_quality_issue", tags=["质量"])
+def resolve_quality_issue(req: Change) -> dict:
+    allowed = {"corrected", "kept_original", "unverifiable"}
+    if not req.payload.get("state") in allowed or not req.payload.get("evidence"):
+        raise HTTPException(422, "需提供处理结论及依据")
+    if req.asset_id:
+        old = require(req.asset_id, "quality_issue")
+        if req.expected_version is None:
+            raise HTTPException(422, "更新问题必须指定版本")
+        payload = {**old["payload"], **req.payload}
+        document_id = old["document_id"]
+    else:
+        payload = req.payload
+        document_id = req.document_id
+    return save("quality_issue", payload, document_id, req.actor, req.reason,
+                req.asset_id, req.expected_version)
+
+
+@app.post("/assets/revise", operation_id="commit_asset_revision", tags=["版本"])
+def commit_asset_revision(req: Change) -> dict:
+    if not req.asset_id or req.expected_version is None:
+        raise HTTPException(422, "修订必须指定资产及预期版本")
+    old = require(req.asset_id)
+    if not req.payload.get("source"):
+        raise HTTPException(422, "修订必须包含原文位置或核验依据")
+    return save(old["kind"], {**old["payload"], **req.payload},
+                old["document_id"], req.actor, req.reason,
+                req.asset_id, req.expected_version)
+
+
+@app.post("/assets/version", operation_id="get_asset_revision", tags=["版本"])
+def get_asset_revision(req: IdRequest) -> dict:
+    return require(req.asset_id, version=req.version)
+
+
+class AssetQuery(BaseModel):
+    asset_id: str | None = None
+    version: int | None = Field(default=None, ge=1)
+    document_id: str | None = None
+    kind: str | None = None
+    verification: str | None = None
+    limit: int = Field(default=50, ge=1, le=500)
+
+
+@app.post("/assets/query", operation_id="query_asset", tags=["交付"])
+def query_asset(req: AssetQuery) -> dict:
+    if req.asset_id:
+        return {"assets": [require(req.asset_id, version=req.version)]}
+    results = list_assets(req.kind, req.document_id, req.limit)
+    if req.verification:
+        results = [x for x in results if x["payload"].get("verification") == req.verification]
+    return {"assets": results}
+
+
+class CellSemantics(BaseModel):
+    table_id: str
+    cell_id: str
+    original_symbol: str | None = None
+    recognized: str | None = None
+    state: Literal["value", "zero", "blank", "dash", "ellipsis", "unreadable", "ocr_failed"]
+    cause: str | None = None
+    meaning: str | None = None
+    meaning_source: Source | None = None
+    source: Source
+    actor: str
+
+    @model_validator(mode="after")
+    def validate_meaning(self):
+        if self.meaning and not self.meaning_source:
+            raise ValueError("解释符号须关联凡例或原文依据")
+        return self
+
+
+@app.post("/cells/semantics", operation_id="record_cell_semantics", tags=["史料语义"])
+def record_cell_semantics(req: CellSemantics) -> dict:
+    table = require(req.table_id, "table")
+    if not any(c["cell_id"] == req.cell_id for c in table["payload"]["cells"]):
+        raise HTTPException(404, "表格中没有该单元格")
+    old = next((a for a in list_assets("cell_semantics")
+                if a["payload"].get("table_id") == req.table_id
+                and a["payload"].get("cell_id") == req.cell_id), None)
+    return save("cell_semantics", req.model_dump(), table["document_id"],
+                req.actor, "登记原符号与解释", old["asset_id"] if old else None,
+                old["version"] if old else None)
+
+
+class ExplanatoryNote(BaseModel):
+    text: str
+    source: Source
+    table_ids: list[str] = Field(min_length=1)
+    excluded_table_ids: list[str] = []
+    scope: str
+    actor: str
+
+
+@app.post("/tables/explanatory-note", operation_id="link_explanatory_note", tags=["史料语义"])
+def link_explanatory_note(req: ExplanatoryNote) -> dict:
+    for table_id in req.table_ids:
+        require(table_id, "table")
+    if not set(req.excluded_table_ids).issubset(set(req.table_ids)):
+        raise HTTPException(422, "排除项必须属于原适用表格集合")
+    payload = req.model_dump()
+    payload["table_ids"] = [x for x in req.table_ids if x not in req.excluded_table_ids]
+    return save("explanatory_note", payload, req.source.document_id,
+                req.actor, "建立凡例适用范围")
+
+
+class ScanLink(BaseModel):
+    edition_id: str
+    bibliographic_evidence: dict[str, str]
+    scans: list[dict[str, str]] = Field(min_length=2)
+    page_mappings: list[dict[str, Any]] = []
+    actor: str
+
+
+@app.post("/editions/link-scans", operation_id="link_scans_and_pages", tags=["史料语义"])
+def link_scans_and_pages(req: ScanLink) -> dict:
+    required = ("title", "publisher", "edition")
+    if any(not req.bibliographic_evidence.get(k) for k in required):
+        raise HTTPException(422, "需先核对书名、出版信息和版次")
+    for mapping in req.page_mappings:
+        if not all(k in mapping for k in ("source_scan", "source_pdf_page", "target_scan", "target_pdf_page")):
+            raise HTTPException(422, "互补页须分别保留两份扫描件的实际 PDF 页码")
+    return save("scan_edition", req.model_dump(), req.edition_id,
+                req.actor, "人工确认同一版本扫描件")
+
+
+class DualValue(BaseModel):
+    field: str
+    original: str
+    normalized_candidate: str | None = None
+    conversion_rule: str | None = None
+    confirmed: bool = False
+    source: Source
+    actor: str
+
+
+@app.post("/assets/dual-value", operation_id="save_dual_value", tags=["史料语义"])
+def save_dual_value(req: DualValue) -> dict:
+    if req.confirmed and (not req.normalized_candidate or not req.conversion_rule):
+        raise HTTPException(422, "确认规范值须提供候选值和转换依据")
+    return save("dual_value", req.model_dump(), req.source.document_id,
+                req.actor, "保存原始与规范表达")
+
+
+@app.get("/health", include_in_schema=False)
+def health() -> dict:
+    return {"status": "ok", "storage": "local", "gateway_required": False}

@@ -74,3 +74,36 @@ sandbox:
 
     assert [model.name for model in config.models] == ["openrouter"]
     assert "Skipping model 'doubao'" in caplog.text
+
+
+def test_mineru_api_loads_token_from_env_and_disables_if_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        app_config_module.ExtensionsConfig,
+        "from_file",
+        classmethod(lambda cls: ExtensionsConfig()),
+    )
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        """
+sandbox:
+  use: src.sandbox.local:LocalSandboxProvider
+knowledge_base:
+  mineru_api:
+    enabled: ${MINERU_API_ENABLED:-false}
+    api_token: ${MINERU_API_TOKEN:-}
+""".strip()
+    )
+
+    monkeypatch.delenv("MINERU_API_ENABLED", raising=False)
+    monkeypatch.delenv("MINERU_API_TOKEN", raising=False)
+    assert not AppConfig.from_file(str(config_path)).knowledge_base.mineru_api.enabled
+
+    monkeypatch.setenv("MINERU_API_ENABLED", "true")
+    monkeypatch.setenv("MINERU_API_TOKEN", "  ")
+    assert not AppConfig.from_file(str(config_path)).knowledge_base.mineru_api.enabled
+
+    monkeypatch.setenv("MINERU_API_TOKEN", " unit-test-credential ")
+    mineru = AppConfig.from_file(str(config_path)).knowledge_base.mineru_api
+    assert mineru.enabled
+    assert mineru.api_token == "unit-test-credential"
+    assert "unit-test-credential" not in repr(mineru)

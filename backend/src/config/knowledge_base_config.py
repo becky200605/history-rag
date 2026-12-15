@@ -1,6 +1,6 @@
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class QdrantConfig(BaseModel):
@@ -190,6 +190,7 @@ class MineruApiConfig(BaseModel):
     )
     api_token: str = Field(
         default="",
+        repr=False,
         description="API token for mineru.net (Bearer auth).",
     )
     base_url: str = Field(
@@ -214,6 +215,13 @@ class MineruApiConfig(BaseModel):
         ge=1,
         description="Maximum number of polling attempts before giving up.",
     )
+
+    @model_validator(mode="after")
+    def disable_without_token(self) -> Self:
+        self.api_token = self.api_token.strip()
+        if not self.api_token:
+            self.enabled = False
+        return self
 
     model_config = ConfigDict(protected_namespaces=())
 

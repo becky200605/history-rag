@@ -343,13 +343,17 @@ memory:
 #     enabled: $MINERU_GRPC_ENABLED
 #     target: $MINERU_GRPC_TARGET
 #     use_tls: $MINERU_GRPC_USE_TLS
-#     api_token: $MINERU_API_TOKEN
+#     api_token: null
 #     model_version: $MINERU_MODEL_VERSION
 #     request_timeout: 3600
 #     keepalive_time_ms: ${MINERU_GRPC_KEEPALIVE_TIME_MS:-120000}
 #     keepalive_timeout_ms: ${MINERU_GRPC_KEEPALIVE_TIMEOUT_MS:-60000}
 #     keepalive_permit_without_calls: ${MINERU_GRPC_KEEPALIVE_PERMIT_WITHOUT_CALLS:-true}
 #     max_message_bytes: ${MINERU_GRPC_MAX_MESSAGE_BYTES:-536870912}
+#   mineru_api:
+#     enabled: ${MINERU_API_ENABLED:-false}
+#     api_token: ${MINERU_API_TOKEN:-}
+#     base_url: ${MINERU_API_BASE_URL:-https://mineru.net}
 #   translation_rpc:
 #     enabled: $TRANSLATION_RPC_ENABLED
 #     # Defaults to the same host/IP as MinerU, but keeps its own port/auth config

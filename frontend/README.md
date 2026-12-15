@@ -146,3 +146,5 @@ Knowledge management now presents books as folder-filtered cards with a dedicate
 ## Follow-up questions
 
 After the last assistant answer completes, follow-up questions load independently through `/api/secure-suggestions`. The answer and input box remain usable during this request. Results are cached in the page's query cache; older answers that already contain a `建议问题` section are not requested again. Deferred questions are displayed separately and are not added to saved answer text. The backend `suggestions.mode` setting selects `deferred` (default), `inline` (legacy saved-text behavior), or `disabled`.
+
+财政史研究入口和部署变量参见 [财政史研究接入](../docs/nexent-history-research.md)。

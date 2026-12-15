@@ -382,6 +382,8 @@ class KnowledgeBaseRetriever:
         query: str,
         doc_ids: list[str] | None = None,
         top_k: int | None = None,
+        *,
+        shared_only: bool = False,
     ) -> list[dict]:
         client, embeddings = self._ensure_vector_runtime()
         with self._store_lock:
@@ -389,16 +391,23 @@ class KnowledgeBaseRetriever:
                 self._vector_stores[collection_name] = QdrantVectorStore(client=client, collection_name=collection_name, embedding=embeddings)
             vector_store = self._vector_stores[collection_name]
 
-        qdrant_filter = None
+        conditions = []
         if doc_ids:
-            qdrant_filter = models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="metadata.doc_id",
-                        match=models.MatchAny(any=doc_ids),
-                    )
-                ]
+            conditions.append(
+                models.FieldCondition(key="metadata.doc_id", match=models.MatchAny(any=doc_ids))
             )
+        if shared_only:
+            # 旧版全局索引可能没有 scope 字段，或把它存成空字符串。
+            for key in ("metadata.scope", "metadata.origin_scope"):
+                conditions.append(
+                    models.Filter(
+                        should=[
+                            models.IsEmptyCondition(is_empty=models.PayloadField(key=key)),
+                            models.FieldCondition(key=key, match=models.MatchAny(any=["", "global"])),
+                        ]
+                    )
+                )
+        qdrant_filter = models.Filter(must=conditions) if conditions else None
 
         limit = top_k or self.config.retrieval.top_k
         results = vector_store.similarity_search_with_score(
@@ -647,8 +656,9 @@ class KnowledgeBaseRetriever:
         *,
         doc_ids: list[str] | None = None,
         top_k: int | None = None,
+        shared_only: bool = False,
     ) -> list[dict]:
-        """Run direct vector retrieval against the configured Qdrant collection."""
+        """直接检索现有 Qdrant 集合，可限定为共享史料。"""
         started_at = time.perf_counter()
         limit = top_k or self.config.retrieval.top_k
         raw_results = self._search_collection(
@@ -656,6 +666,7 @@ class KnowledgeBaseRetriever:
             query,
             doc_ids=doc_ids,
             top_k=max(limit * 6, limit),
+            shared_only=shared_only,
         )
         filtered_results = [
             result

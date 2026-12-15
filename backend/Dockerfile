@@ -18,7 +18,8 @@ RUN apt-get update && apt-get install -y \
 # Create an isolated runtime environment for backend dependencies.
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
-ENV PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"
+ARG BACKEND_PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+ENV PIP_INDEX_URL=${BACKEND_PIP_INDEX_URL}
 ENV PIP_TRUSTED_HOST="pypi.tuna.tsinghua.edu.cn"
 ENV PIP_DEFAULT_TIMEOUT="120"
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1"

@@ -1,0 +1,67 @@
+name: history-rag-nexent-local
+x-history-backend: &history-backend
+  build:
+    context: ..
+    dockerfile: backend/Dockerfile
+    args:
+      BACKEND_PIP_INDEX_URL: https://pypi.org/simple
+  env_file: ${HISTORY_NEXENT_LOCAL_DIR:-../.nexent-local}/history.env
+  volumes:
+    - ../config.yaml:/app/config.yaml:ro
+    - ../skills:/app/skills:ro
+    - ${HISTORY_KNOWLEDGE_DIR:-../knowledge}:/app/knowledge:ro
+    - history-state:/app/backend/.deer-flow
+  environment:
+    DEER_FLOW_HOME: /app/backend/.deer-flow
+services:
+  mysql:
+    image: mysql:8.0.39
+    env_file: ${HISTORY_NEXENT_LOCAL_DIR:-../.nexent-local}/mysql.env
+    volumes:
+      - history-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  gateway:
+    <<: *history-backend
+    command: ["sh", "-c", "cd backend && exec python -m uvicorn src.gateway.app:app --host 0.0.0.0 --port 8001"]
+    networks:
+      default:
+      integration:
+        aliases: [history-rag-gateway]
+  langgraph:
+    <<: *history-backend
+    command: ["sh", "-c", "cd backend && exec langgraph dev --no-browser --no-reload --allow-blocking --host 0.0.0.0 --port 2024"]
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        NPM_REGISTRY: https://registry.npmjs.org/
+    env_file: ${HISTORY_NEXENT_LOCAL_DIR:-../.nexent-local}/frontend.env
+    environment:
+      BACKEND_BASE_URL: http://gateway:8001
+      LANGGRAPH_BASE_URL: http://langgraph:2024
+    command: ["sh", "-c", "cd frontend && pnpm auth:migrate && exec pnpm exec next dev --webpack --hostname 0.0.0.0 --port 3000"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:2026:2026"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - gateway
+      - langgraph
+networks:
+  integration:
+    external: true
+    name: history-rag-nexent
+volumes:
+  history-mysql:
+  history-state:

@@ -285,3 +285,21 @@ Your unwavering commitment and expertise have been the driving force behind 财�
 知识库支持按目录浏览书籍卡片，在书籍详情中查看摘要、PDF 书签和已识别的章节目录。章节链接只使用能够核对的 PDF 页码；缺少对应关系时保留印刷页码，不猜测跳转位置。
 
 模型密钥通过环境变量提供；本地配置中的 `MINIMAX_API_KEY` 和 `DEEPSEEK_MODEL_API_KEY` 可放入 `backend/.env`。生产环境文件 `backend/.production.env`、`frontend/.production.env` 留在服务器上，不纳入版本控制。发布代码时保留服务器维护的模型列表、环境变量、数据库、知识库文件和 LangGraph 检查点挂载。
+
+## 成员 C 的 Nexent 接入
+
+网站入口为 `/workspace/history-research`。Next.js 使用网站登录态调用 Gateway，后者对接 Nexent 北向会话并转发流式回答、工具状态和史料引用。Nexent 智能体、财政史 MCP 配置和 Skill 安装均由本机启动脚本生成，三个 Skill 源文件位于 [skills/nexent](skills/nexent/)。财政史 MCP 提供共享史料检索、财政比较、表格核验，以及按需连接成员 A 的资产和标准表、成员 B 的联合检索和图谱证据。
+
+在已启动 Docker Desktop 的 Mac 上，从仓库根目录运行以下命令。首次启动安装固定版本 Nexent v2.9.3，并把安装副本和工作目录放到已忽略的 `.nexent-local/`。网站在 `http://127.0.0.1:2026/workspace/history-research`，Nexent 在 `http://127.0.0.1:3300`。
+
+```sh
+python3 scripts/nexent-local.py up
+python3 scripts/nexent-local.py status
+python3 scripts/nexent-local.py check-retrieval
+```
+
+已有 Nexent 容器时，执行 `python3 scripts/nexent-local.py configure --nexent-env /path/to/nexent/deploy/env/.env`，使用该安装的管理员配置。将原有腾讯云 Qdrant 地址、集合名和所需凭据填入本机 `backend/.env`。Embedding 继续使用集合原有模型。若原地址为 `host.docker.internal:6333`，需要先在 Docker 宿主机恢复原端口转发。配置独立的 `HISTORY_NEXENT_MODEL_NAME`、`HISTORY_NEXENT_MODEL_BASE_URL`、`HISTORY_NEXENT_MODEL_API_KEY` 后，可再次执行 `configure` 发布智能体。变量见 [backend/.env.example](backend/.env.example)。
+
+手动部署时，Nexent 通过 Streamable HTTP 访问 Gateway 的 `/internal/history-mcp`。Docker 共用网络下可用 `http://history-rag-gateway:8001/internal/history-mcp`。Gateway 的 `HISTORY_MCP_WEBSITE_ORIGIN` 使用浏览器可访问的网站地址，`HISTORY_NEXENT_BASE_URL` 使用 Nexent 北向网关地址。Gateway 与 Next.js 使用同一个 `HISTORY_NEXENT_PROXY_TOKEN`。
+
+原文 PDF 和解析产物通过 `HISTORY_KNOWLEDGE_DIR` 挂载，目录结构为 `docs/`。MinerU HTTP 解析读取 `MINERU_API_ENABLED` 和 `MINERU_API_TOKEN`。成员 A、B 的服务地址分别通过 `HISTORY_ASSET_BASE_URL` 和 `HISTORY_GRAPH_BASE_URL` 配置，对应读取 `GET /api/assets/{asset_id}` 和 `GET /api/evidence/search?q=...&limit=...`。

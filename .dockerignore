@@ -50,7 +50,6 @@ Thumbs.db
 # Project specific
 conf.yaml
 web/
-docs/
 examples/
 assets/
 tests/
@@ -71,3 +70,14 @@ backend/.coverage
 !README.md
 !frontend/README.md
 !backend/README.md
+
+# 本地资料、独立文档与服务状态由宿主机管理
+knowledge/
+outputs/
+test-data/
+docs/
+backend/docs/
+plans/
+**/.nexent-local/
+**/.deer-flow/
+**/.langgraph_api/

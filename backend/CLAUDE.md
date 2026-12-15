@@ -9,6 +9,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Architecture**:
 - **LangGraph Server** (port 2024): Agent runtime and workflow execution
 - **Gateway API** (port 8001): REST API for models, MCP, skills, memory, artifacts, and uploads
+- **财政史 MCP**：FastAPI Gateway 在配置 `HISTORY_MCP_WEBSITE_ORIGIN` 时挂载 `/internal/history-mcp`。Nexent 通过 Streamable HTTP 调用 `search_history_evidence`，直接使用现有 Qdrant 全局集合及其向量模型。Gateway 管理 MCP 会话管理器的生命周期。Qdrant 在检索阶段筛选共享史料，旧索引的引用可从原文件字段回退。
+- **Nexent 北向网关**：`/internal/nexent/chat` 由 Next.js 在会话鉴权后调用。内网代理将 Nexent 的流式响应转换为网站事件，并验证续聊标识与用户绑定。
 - **Frontend** (port 3000): Next.js web interface
 - **Nginx** (port 2026): Unified reverse proxy entry point
 - **Provisioner** (port 8002, optional in Docker dev): Started only when sandbox is configured for provisioner/Kubernetes mode
@@ -281,6 +283,8 @@ Knowledge-base metadata helpers live in `src/community/knowledge_base/book_metad
 - `resolve_class(path, base_class)` - Import and validate class against base class
 
 ### Config Schema
+
+MinerU HTTP 云解析使用 `MINERU_API_ENABLED` 和 `MINERU_API_TOKEN`。Token 为空或只有空白字符时，配置会关闭该解析路径。
 
 **`config.yaml`** key sections:
 - `models[]` - LLM configs with `use` class path, `supports_thinking`, `supports_vision`, provider-specific fields

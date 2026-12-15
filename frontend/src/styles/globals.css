@@ -72,10 +72,21 @@
 
 @theme {
   --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
+    "Geist", ui-sans-serif, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-serif:
-    var(--font-noto-serif-sc), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+    "Noto Serif SC", ui-serif, Georgia, Cambria, "Times New Roman", Times,
+    "Songti SC", SimSun, serif;
+
+  --animate-silk-ribbon: silk-ribbon linear infinite;
+  @keyframes silk-ribbon {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
 
   --animate-pulse-slow: pulse-slow 8s ease-in-out infinite;
   @keyframes pulse-slow {

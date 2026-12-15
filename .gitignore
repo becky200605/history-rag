@@ -25,9 +25,6 @@ frontend/.env
 **/.production.env
 **/.production.env.bak*
 
-# Document rendering scratch files stay local; final reports and previews may be tracked.
-outputs/**/.work/
-
 # Configuration files
 #config.yaml
 mcp_config.json
@@ -55,5 +52,17 @@ sandbox_image_cache.tar
 web/
 .synthetic-benchmarks/
 
-# Local source PDFs should stay out of git history.
-knowledge/docs/*.pdf
+# 本地史料、解析产物、导出文件和手动测试资料
+/knowledge/
+/outputs/
+/test-data/
+
+# 独立文档和计划
+/docs/
+/backend/docs/
+/plans/
+
+# 本机服务状态与日志
+.nexent-local/
+.langgraph_api/
+*.log

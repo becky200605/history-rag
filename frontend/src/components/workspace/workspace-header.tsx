@@ -1,3 +1,4 @@
+import { BookOpenIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -67,6 +68,7 @@ export function WorkspaceHeader({ className }: { className?: string }) {
   const pathname = usePathname();
   const isCollapsed = state === "collapsed";
   const isNewChatActive = pathname === "/workspace/chats/new";
+  const isResearchActive = pathname === "/workspace/history-research";
   const isNotesActive = pathname === "/workspace/notes";
   const isKnowledgeManageActive = pathname === "/workspace/knowledge-manage";
   const isKnowledgeDebugActive = pathname === "/workspace/knowledge-debug";
@@ -148,6 +150,13 @@ export function WorkspaceHeader({ className }: { className?: string }) {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem className="collapsed-stack-item">
+              <SidebarMenuButton asChild isActive={isResearchActive} tooltip="财政史研究" className="h-full">
+                <Link href="/workspace/history-research" aria-label="财政史研究">
+                  <BookOpenIcon aria-hidden />
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
             {/* <SidebarMenuItem className="collapsed-stack-item group/menu-item">
               <SidebarMenuButton
                 isActive={isKnowledgeDebugActive}
@@ -201,6 +210,14 @@ export function WorkspaceHeader({ className }: { className?: string }) {
       </SidebarMenuItem>
       {env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY !== "true" && (
         <>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={isResearchActive} className="h-auto py-2.5">
+              <Link href="/workspace/history-research" className="flex items-center gap-3 font-serif">
+                <BookOpenIcon aria-hidden />
+                <span className="text-sm font-medium">财政史研究</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               isActive={isNotesActive}

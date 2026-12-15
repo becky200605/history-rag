@@ -72,7 +72,7 @@ models:
     use: src.models.patched_openai_reasoning:PatchedChatOpenAIReasoning
     model: Qwen3.6-27B-4bit
     base_url: https://model.kbkbk.xyz/v1
-    api_key: $OPENAI_API_KEY
+    api_key: $HISTORY_SELF_HOSTED_MODEL_API_KEY
     max_tokens: 8192
     request_timeout: 18000
     supports_thinking: true
@@ -410,8 +410,8 @@ knowledge_base:
     retry_delay_seconds: 5  # 默认 5 秒
 
   mineru_api:
-    enabled: true
-    api_token: eyJ0eXBlIjoiSldUIiwiYWxnIjoiSFM1MTIifQ.eyJqdGkiOiI4NjMwMzU0NiIsInJvbCI6IlJPTEVfUkVHSVNURVIiLCJpc3MiOiJPcGVuWExhYiIsImlhdCI6MTc3OTc4OTkxNSwiY2xpZW50SWQiOiJsa3pkeDU3bnZ5MjJqa3BxOXgydyIsInBob25lIjoiMTU5MjQxMTAyNDEiLCJvcGVuSWQiOm51bGwsInV1aWQiOiIyYTJkMmJlZS02NWRlLTRjZDctOWJhYy00Y2YzMmRjMDE2YTQiLCJlbWFpbCI6IiIsImV4cCI6MTc4NzU2NTkxNX0.Wqz5055iVLODvwTqwyImZACvjhp9o_Htrg1ZbCVwD-oA-eWSR2LasDi-Pr-8dj8H1zrgx3xxd464mE0Eeoz46w
+    enabled: ${MINERU_API_ENABLED:-false}
+    api_token: ${MINERU_API_TOKEN:-}
     base_url: ${MINERU_API_BASE_URL:-https://mineru.net}
     model_version: ${MINERU_API_MODEL_VERSION:-vlm}
     request_timeout: ${MINERU_API_REQUEST_TIMEOUT:-300}

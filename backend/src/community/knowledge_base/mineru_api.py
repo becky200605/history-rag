@@ -51,7 +51,7 @@ def _request_upload_url(filename: str, config: MineruApiConfig) -> tuple[str, st
     if not file_urls:
         raise RuntimeError("MinerU API returned no upload URLs")
 
-    logger.info("[mineru-api] Got batch_id=%s upload_url=%.60s...", batch_id, file_urls[0])
+    logger.info("[mineru-api] 已获取批次 %s 的上传地址", batch_id)
     return batch_id, file_urls[0]
 
 
@@ -157,7 +157,7 @@ def build_structured_document_from_mineru_api(
     logger.info("[mineru-api] Polling batch_id=%s for %s", batch_id, file_path.name)
     zip_url = _poll_for_result(batch_id, file_path.name, config)
 
-    logger.info("[mineru-api] Downloading result ZIP from %s", zip_url)
+    logger.info("[mineru-api] 正在下载批次 %s 的解析结果", batch_id)
     with httpx.Client(timeout=config.request_timeout) as client:
         zip_resp = client.get(zip_url)
         zip_resp.raise_for_status()

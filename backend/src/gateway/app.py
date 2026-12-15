@@ -1,13 +1,15 @@
 import logging
 import sys
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.config.app_config import get_app_config
 from src.gateway.config import get_gateway_config
+from src.gateway.history_mcp import create_history_mcp
 from src.gateway.routers import (
     artifacts,
     chunked_upload,
@@ -16,6 +18,7 @@ from src.gateway.routers import (
     mcp,
     memory,
     models,
+    nexent,
     skills,
     suggestions,
     uploads,
@@ -50,12 +53,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # OCR recovery disabled: OCR runs locally via scripts/local_ocr.py.
 
-    # NOTE: MCP tools initialization is NOT done here because:
-    # 1. Gateway doesn't use MCP tools - they are used by Agents in the LangGraph Server
-    # 2. Gateway and LangGraph Server are separate processes with independent caches
-    # MCP tools are lazily initialized in LangGraph Server when first needed
-
-    yield
+    history_mcp = app.state.history_mcp
+    # 挂载的 MCP 应用由 Gateway 统一管理生命周期。
+    async with (
+        httpx.AsyncClient(timeout=httpx.Timeout(90, connect=5)) as nexent_http,
+        history_mcp.session_manager.run() if history_mcp else nullcontext(),
+    ):
+        app.state.nexent_http = nexent_http
+        yield
     logger.info("Shutting down API Gateway")
 
 
@@ -132,6 +137,11 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
         ],
     )
 
+    history_mcp = create_history_mcp()
+    app.state.history_mcp = history_mcp
+    if history_mcp is not None:
+        app.mount("/internal", history_mcp.streamable_http_app())
+
     # CORS is handled by nginx - no need for FastAPI middleware
 
     @app.middleware("http")
@@ -163,6 +173,7 @@ This gateway provides custom endpoints for models, MCP configuration, skills, an
 
     # MCP API is mounted at /api/mcp
     app.include_router(mcp.router)
+    app.include_router(nexent.router)
 
     # Memory API is mounted at /api/memory
     app.include_router(memory.router)

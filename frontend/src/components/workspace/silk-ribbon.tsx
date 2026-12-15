@@ -1,7 +1,3 @@
-"use client";
-
-import { motion } from "motion/react";
-
 export function SilkRibbon() {
   const waveLayers = [
     {
@@ -56,12 +52,10 @@ export function SilkRibbon() {
     >
       <div className="relative h-full w-full">
         {waveLayers.map((layer) => (
-          <motion.div
+          <div
             key={layer.id}
-            animate={{ x: ["-50%", "0%"] }}
-            transition={{ duration: layer.duration, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 flex w-[200%]"
-            style={{ filter: layer.blur }}
+            className="absolute inset-0 flex w-[200%] motion-safe:animate-silk-ribbon"
+            style={{ animationDuration: `${layer.duration}s`, filter: layer.blur }}
           >
             {[...Array(2)].map((_, i) => (
               <svg 
@@ -77,7 +71,7 @@ export function SilkRibbon() {
                 />
               </svg>
             ))}
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>

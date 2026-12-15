@@ -32,6 +32,8 @@ Frontend (Next.js) ──▶ LangGraph SDK ──▶ LangGraph Backend (lead_age
 
 The frontend is a stateful chat application. Users create **threads** (conversations), send messages, and receive streamed AI responses. The backend orchestrates agents that can produce **artifacts** (files/code) and **todos**.
 
+财政史研究入口位于 `/workspace/history-research`。同源 API `/api/history-research` 使用网站登录态和服务间密钥连接 FastAPI Gateway，浏览器消费 Gateway 转换后的流式事件。
+
 ### Source Layout (`src/`)
 
 - **`app/`** — Next.js App Router. Routes: `/` (landing), `/workspace/chats/[thread_id]` (chat).

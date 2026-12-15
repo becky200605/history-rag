@@ -79,5 +79,5 @@ docs/
 backend/docs/
 plans/
 **/.nexent-local/
-**/.deer-flow/
+**/.history-rag/
 **/.langgraph_api/

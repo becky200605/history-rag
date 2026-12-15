@@ -1,11 +1,10 @@
 {
-  "name": "deer-flow-frontend",
+  "name": "history-rag-frontend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "auth:migrate": "node scripts/auth-migrate.mjs",
-    "demo:save": "node scripts/save-demo.js",
     "build": "next build",
     "check": "next lint && tsc --noEmit",
     "dev": "next dev --turbo",

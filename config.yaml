@@ -3,7 +3,7 @@
 # Guidelines:
 # - Copy this file to `config.yaml` and customize it for your environment
 # - The default path of this configuration file is `config.yaml` in the current working directory.
-#   However you can change it using the `DEER_FLOW_CONFIG_PATH` environment variable.
+#   However you can change it using the `HISTORY_RAG_CONFIG_PATH` environment variable.
 # - Environment variables are available for all field values. Example: `api_key: $OPENAI_API_KEY`
 # - The `use` path is a string that looks like "package_name.sub_package_name.module_name:class_name/variable_name".
 
@@ -211,8 +211,8 @@ sandbox:
 #   # Optional: Whether to automatically start Docker container (default: true)
 #   # auto_start: true
 #
-#   # Optional: Prefix for container names (default: deer-flow-sandbox)
-#   # container_prefix: deer-flow-sandbox
+#   # Optional: Prefix for container names (default: history-rag-sandbox)
+#   # container_prefix: history-rag-sandbox
 #
 #   # Optional: Additional mount directories from host to container
 #   # NOTE: Skills directory is automatically mounted from skills.path to skills.container_path
@@ -363,7 +363,7 @@ knowledge_base:
     # mode: 'local' (embedded, data stored in file) or 'server' (runs as service)
     mode: ${QDRANT_MODE:-local}
     # Path for local storage (相对 backend 目录，索引与检索都从 backend 启动，需一致)
-    local_path: ${QDRANT_LOCAL_PATH:-.deer-flow/qdrant}
+    local_path: ${QDRANT_LOCAL_PATH:-.history-rag/qdrant}
     # Server URL / API key (only used when mode='server')
     url: ${QDRANT_URL:-}
     api_key: ${QDRANT_API_KEY:-}

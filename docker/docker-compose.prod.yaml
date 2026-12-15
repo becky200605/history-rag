@@ -65,11 +65,11 @@ services:
       - ../config.yaml:/app/config.yaml:ro
       - ../skills:/app/skills:ro
       - ${PROD_KNOWLEDGE_DIR:-/var/lib/history-rag/knowledge}:/app/knowledge
-      - ${PROD_STATE_DIR:-/var/lib/history-rag/backend/.deer-flow}:/app/backend/.deer-flow
+      - ${PROD_STATE_DIR:-/var/lib/history-rag/backend/.history-rag}:/app/backend/.history-rag
     working_dir: /app
     environment:
       - CI=true
-      - DEER_FLOW_HOME=/app/backend/.deer-flow
+      - HISTORY_RAG_HOME=/app/backend/.history-rag
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -87,11 +87,11 @@ services:
       - ../config.yaml:/app/config.yaml:ro
       - ../skills:/app/skills:ro
       - ${PROD_KNOWLEDGE_DIR:-/var/lib/history-rag/knowledge}:/app/knowledge
-      - ${PROD_STATE_DIR:-/var/lib/history-rag/backend/.deer-flow}:/app/backend/.deer-flow
+      - ${PROD_STATE_DIR:-/var/lib/history-rag/backend/.history-rag}:/app/backend/.history-rag
     working_dir: /app
     environment:
       - CI=true
-      - DEER_FLOW_HOME=/app/backend/.deer-flow
+      - HISTORY_RAG_HOME=/app/backend/.history-rag
       - BG_JOB_ISOLATED_LOOPS=true
     extra_hosts:
       - "host.docker.internal:host-gateway"

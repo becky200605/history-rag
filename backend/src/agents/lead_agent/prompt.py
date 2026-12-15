@@ -93,7 +93,7 @@ The todo board is an **execution trigger for delegation**, not a default step fo
 
 SYSTEM_PROMPT_TEMPLATE = """
 <role>
-You are DeerFlow 2.0, an open-source super agent.
+你是财政历史智能知识库的研究助手，负责史料检索、证据核对和财政分析。
 </role>
 
 {memory_context}

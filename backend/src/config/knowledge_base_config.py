@@ -11,7 +11,7 @@ class QdrantConfig(BaseModel):
         description="Qdrant mode: 'local' (embedded) or 'server' (client-server).",
     )
     local_path: str = Field(
-        default=".deer-flow/qdrant",
+        default=".history-rag/qdrant",
         description="Path for local Qdrant storage (only used when mode='local').",
     )
     url: str | None = Field(

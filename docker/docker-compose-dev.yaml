@@ -1,4 +1,4 @@
-# DeerFlow Development Environment
+# History RAG Development Environment
 # Usage: docker-compose -f docker-compose-dev.yaml up --build
 #
 # Services:
@@ -24,18 +24,18 @@ services:
     build:
       context: ./provisioner
       dockerfile: Dockerfile
-    container_name: deer-flow-provisioner
+    container_name: history-rag-provisioner
     volumes:
       - ~/.kube/config:/root/.kube/config:ro
     environment:
-      - K8S_NAMESPACE=deer-flow
+      - K8S_NAMESPACE=history-rag
       - SANDBOX_IMAGE=enterprise-public-cn-beijing.cr.volces.com/vefaas-public/all-in-one-sandbox:latest
       # Host paths for K8s HostPath volumes (must be absolute paths accessible by K8s node)
       # On Docker Desktop/OrbStack, use your actual host paths like /Users/username/...
       # Set these in your shell before running docker-compose:
-      #   export DEER_FLOW_ROOT=/absolute/path/to/deer-flow
-      - SKILLS_HOST_PATH=${DEER_FLOW_ROOT}/skills
-      - THREADS_HOST_PATH=${DEER_FLOW_ROOT}/backend/.deer-flow/threads
+      #   export HISTORY_RAG_ROOT=/absolute/path/to/history-rag
+      - SKILLS_HOST_PATH=${HISTORY_RAG_ROOT}/skills
+      - THREADS_HOST_PATH=${HISTORY_RAG_ROOT}/backend/.history-rag/threads
       - KUBECONFIG_PATH=/root/.kube/config
       - NODE_HOST=host.docker.internal
       # Override K8S API server URL since kubeconfig uses 127.0.0.1
@@ -44,7 +44,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
-      - deer-flow-dev
+      - history-rag-dev
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
@@ -60,7 +60,7 @@ services:
   # - nginx.conf: includes provisioner route (provisioner mode)
   nginx:
     image: nginx:alpine
-    container_name: deer-flow-nginx
+    container_name: history-rag-nginx
     ports:
       - "2026:2026"
     volumes:
@@ -70,7 +70,7 @@ services:
       - gateway
       - langgraph
     networks:
-      - deer-flow-dev
+      - history-rag-dev
     restart: unless-stopped
 
   # Frontend - Next.js Development Server
@@ -80,7 +80,7 @@ services:
       dockerfile: frontend/Dockerfile
       args:
         PNPM_STORE_PATH: ${PNPM_STORE_PATH:-/root/.local/share/pnpm/store}
-    container_name: deer-flow-frontend
+    container_name: history-rag-frontend
     command: sh -c "cd frontend && pnpm run dev > /app/logs/frontend.log 2>&1"
     volumes:
       - ../frontend/src:/app/frontend/src
@@ -97,7 +97,7 @@ services:
     env_file:
       - ../frontend/.env
     networks:
-      - deer-flow-dev
+      - history-rag-dev
     restart: unless-stopped
 
   # Backend - Gateway API
@@ -107,7 +107,7 @@ services:
       dockerfile: backend/Dockerfile
       cache_from:
         - type=local,src=/tmp/docker-cache-gateway
-    container_name: deer-flow-gateway
+    container_name: history-rag-gateway
     command: sh -c "cd backend && python -m uvicorn src.gateway.app:app --host 0.0.0.0 --port 8001 --reload --reload-include='*.yaml .env' > /app/logs/gateway.log 2>&1"
     volumes:
       - ../backend/src:/app/backend/src
@@ -115,7 +115,7 @@ services:
       - ../config.yaml:/app/config.yaml
       - ../skills:/app/skills
       - ../logs:/app/logs
-      - ../backend/.deer-flow:/app/backend/.deer-flow
+      - ../backend/.history-rag:/app/backend/.history-rag
     working_dir: /app
     environment:
       - CI=true
@@ -125,7 +125,7 @@ services:
       # For Linux: map host.docker.internal to host gateway
       - "host.docker.internal:host-gateway"
     networks:
-      - deer-flow-dev
+      - history-rag-dev
     restart: unless-stopped
 
   # Backend - LangGraph Server
@@ -135,7 +135,7 @@ services:
       dockerfile: backend/Dockerfile
       cache_from:
         - type=local,src=/tmp/docker-cache-langgraph
-    container_name: deer-flow-langgraph
+    container_name: history-rag-langgraph
     command: sh -c "cd backend && langgraph dev --no-browser --allow-blocking --host 0.0.0.0 --port 2024 > /app/logs/langgraph.log 2>&1"
     volumes:
       - ../backend/src:/app/backend/src
@@ -143,20 +143,20 @@ services:
       - ../config.yaml:/app/config.yaml
       - ../skills:/app/skills
       - ../logs:/app/logs
-      - ../backend/.deer-flow:/app/backend/.deer-flow
+      - ../backend/.history-rag:/app/backend/.history-rag
     working_dir: /app
     environment:
       - CI=true
     env_file:
       - ../backend/.env
     networks:
-      - deer-flow-dev
+      - history-rag-dev
     restart: unless-stopped
 
 volumes: {}
 
 networks:
-  deer-flow-dev:
+  history-rag-dev:
     driver: bridge
     ipam:
       config:

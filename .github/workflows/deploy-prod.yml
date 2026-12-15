@@ -19,19 +19,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout (no action required)
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/histroy-llm/history-rag.git"
-          if [ -d "${{ github.workspace }}/.git" ]; then
-            cd "${{ github.workspace }}"
-            git remote set-url origin "$REPO_URL"
-            git fetch origin main
-            git reset --hard origin/main
-          else
-            git clone "$REPO_URL" "${{ github.workspace }}"
-          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Prepare SSH known_hosts
         run: |
@@ -56,7 +46,10 @@ jobs:
             --exclude '.DS_Store' \
             --exclude '.env' \
             --exclude 'frontend/.env' \
-            --exclude 'backend/.deer-flow/' \
+            --exclude '.production.env' \
+            --exclude 'knowledge/' \
+            --exclude '.nexent-local/' \
+            --exclude 'backend/.history-rag/' \
             --exclude 'frontend/node_modules/' \
             --exclude 'backend/.venv/' \
             --exclude 'logs/' \

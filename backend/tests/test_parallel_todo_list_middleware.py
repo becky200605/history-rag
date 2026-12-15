@@ -265,7 +265,7 @@ def test_write_todos_wraps_custom_task_prompt_with_knowledge_locate_guardrails(m
     launched_prompt = next(iter(launched_prompts.values()))
     assert "检索海防相关奏折。" in launched_prompt
     assert "强制检索规则" in launched_prompt
-    assert "逐字复制 `next: knowledge_locate(doc_id=\"...\")` 模板里的原样 `doc_id`" in launched_prompt
+    assert "禁止空调 `knowledge_locate`" in launched_prompt
     assert "missing-doc-id" in launched_prompt
 
 

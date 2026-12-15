@@ -2,15 +2,18 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from starlette.requests import Request
+
 from src.community.knowledge_base.locator import LocatedDocument
 from src.gateway.routers import knowledge as knowledge_router
 from src.gateway.routers import user_knowledge as user_knowledge_router
 
 
 class _FakePixmap:
-    def tobytes(self, fmt: str) -> bytes:
-        assert fmt == "png"
-        return b"png-bytes"
+    def tobytes(self, fmt: str, *, jpg_quality: int) -> bytes:
+        assert fmt == "jpeg"
+        assert jpg_quality == 85
+        return b"jpeg-bytes"
 
 
 class _FakePage:
@@ -64,11 +67,12 @@ def test_global_page_image_uses_resolved_filename(monkeypatch, tmp_path: Path) -
 
     response = knowledge_router.get_knowledge_document_page_image(
         filename="光绪朝上讠档第一七册（光绪一七年）.pdf",
+        request=Request({"type": "http", "headers": []}),
         pdf_page_no=5,
         dpi=144,
     )
 
-    assert response.body == b"png-bytes"
+    assert response.body == b"jpeg-bytes"
 
 
 def test_user_page_image_uses_resolved_filename(monkeypatch, tmp_path: Path) -> None:
@@ -94,8 +98,9 @@ def test_user_page_image_uses_resolved_filename(monkeypatch, tmp_path: Path) -> 
     response = user_knowledge_router.get_user_knowledge_document_page_image(
         user_id="user-1",
         filename="光续朝东 华录.pdf",
+        request=Request({"type": "http", "headers": []}),
         pdf_page_no=5,
         dpi=144,
     )
 
-    assert response.body == b"png-bytes"
+    assert response.body == b"jpeg-bytes"

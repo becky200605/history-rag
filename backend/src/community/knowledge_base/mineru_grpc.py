@@ -210,18 +210,18 @@ def _parse_pdf_response_via_mineru_grpc(
                 )
                 return response
         except grpc.RpcError as exc:
-            def _safe(getter, default=None):
+            def _read_rpc_field(name, default=None, *, error=exc):
                 try:
-                    value = getter()
+                    value = getattr(error, name)()
                     return value if value is not None else default
-                except Exception:  # pragma: no cover - defensive
+                except Exception:  # pragma: no cover
                     return default
 
-            code = _safe(lambda: exc.code())
-            details = _safe(lambda: exc.details(), default="")
-            debug_error = _safe(lambda: exc.debug_error_string(), default="")
-            initial_md = _safe(lambda: list(exc.initial_metadata() or []), default=[])
-            trailing_md = _safe(lambda: list(exc.trailing_metadata() or []), default=[])
+            code = _read_rpc_field("code")
+            details = _read_rpc_field("details", "")
+            debug_error = _read_rpc_field("debug_error_string", "")
+            initial_md = list(_read_rpc_field("initial_metadata", ()))
+            trailing_md = list(_read_rpc_field("trailing_metadata", ()))
             elapsed = time.monotonic() - started_at
             code_name = code.name if code is not None else "UNKNOWN"
 

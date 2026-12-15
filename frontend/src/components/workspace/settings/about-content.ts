@@ -2,7 +2,7 @@
  * About 财政历史智能知识库 markdown content. Inlined to avoid raw-loader dependency
  * (Turbopack cannot resolve raw-loader for .md imports).
  */
-export const aboutMarkdown = `# [关于财政历史智能知识库](https://github.com/bytedance/deer-flow)
+export const aboutMarkdown = `# [关于财政历史智能知识库](https://github.com/becky200605/history-rag)
 
 > **源于开源，回馈开源**
 
@@ -22,9 +22,7 @@ export const aboutMarkdown = `# [关于财政历史智能知识库](https://gith
 
 ## 🌟 GitHub 仓库
 
-![Star History Chart](https://api.star-history.com/svg?repos=bytedance/deer-flow&type=Date)
-
-在 GitHub 上探索: [github.com/bytedance/deer-flow](https://github.com/bytedance/deer-flow)
+在 GitHub 上探索: [github.com/becky200605/history-rag](https://github.com/becky200605/history-rag)
 
 ## 📧 支持
 

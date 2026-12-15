@@ -792,18 +792,7 @@ def list_book_catalog(
     include_search_content: bool = True,
     caller: str | None = None,
 ) -> list[BookCatalogEntry]:
-    """List user/global knowledge books plus optional current-thread uploads.
-
-    Cache hierarchy (fastest to slowest):
-      1. In-memory cache (300-second TTL + mtime invalidation) — zero I/O.
-      2. SQLite persistent cache — one SELECT query, survives process restarts.
-      3. File-based build — reads preview/structured files; result written to both
-         in-memory cache and SQLite for subsequent calls.
-
-    SQLite caching is only applied when ``include_search_content=True`` because
-    that is the expensive path (requires reading 1 774+ preview files).
-    ``include_search_content=False`` builds are already fast (no file I/O).
-    """
+    """从 SQLite 读取全局书目，按需追加用户和会话资料。"""
     from src.community.knowledge_base.book_catalog_index import load_global_entries_from_db  # noqa: PLC0415
 
     started_at = time.perf_counter()

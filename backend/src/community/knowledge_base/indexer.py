@@ -783,7 +783,7 @@ def rebuild_global_knowledge_index() -> int:
         docs_path.mkdir(parents=True, exist_ok=True)
         sample_doc = docs_path / "welcome.md"
         sample_doc.write_text(
-            "# Welcome to DeerFlow Knowledge Base\n\nThis is a sample document. Add your markdown files here to be indexed.",
+            "# 财政历史智能知识库\n\n将史料文件添加到知识库目录后，可以构建检索索引。",
             encoding="utf-8",
         )
 

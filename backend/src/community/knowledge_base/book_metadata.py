@@ -8,7 +8,8 @@ result to disk for later catalog integration.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -506,7 +507,7 @@ def build_book_metadata_record(
         prompt_input=prompt_input,
         suggestion=parsed_suggestion,
         model_name=model_name,
-        generated_at=generated_at or datetime.now(timezone.utc).isoformat(),
+        generated_at=generated_at or datetime.now(UTC).isoformat(),
     )
 
 

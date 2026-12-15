@@ -13,7 +13,7 @@ from src.config.paths import Paths
 
 _CONFIG_LOCK = threading.Lock()
 _CONFIGURED = False
-_LOGGER_NAME = "deerflow.subtasks"
+_LOGGER_NAME = "history_rag.subtasks"
 
 
 def get_subtask_log_path() -> Path:

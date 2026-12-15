@@ -1,4 +1,4 @@
-# DeerFlow docker image cache
+# History RAG docker image cache
 docker/.cache/
 # OS generated files
 .DS_Store
@@ -36,7 +36,7 @@ extensions_config.json
 # Coverage report
 coverage.xml
 coverage/
-.deer-flow/
+.history-rag/
 .claude/
 skills/custom/*
 logs/

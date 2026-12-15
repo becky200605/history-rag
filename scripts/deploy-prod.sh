@@ -41,7 +41,23 @@ load_env_file() {
 load_env_file "$BACKEND_ENV_FILE"
 load_env_file "$FRONTEND_ENV_FILE"
 
-PROD_STATE_DIR="${PROD_STATE_DIR:-/var/lib/history-rag/backend/.deer-flow}"
+if [[ -z "${PROD_STATE_DIR:-}" ]]; then
+  # 首次使用新配置时，从已有容器的挂载信息复用原状态目录。
+  gateway_id="$(docker ps -aq \
+    --filter "label=com.docker.compose.project=$PROJECT_NAME" \
+    --filter "label=com.docker.compose.service=gateway" | head -n 1)"
+  if [[ -n "$gateway_id" ]]; then
+    PROD_STATE_DIR="$(docker inspect --format '{{range .Mounts}}{{if eq .Type "bind"}}{{println .Destination .Source}}{{end}}{{end}}' "$gateway_id" \
+      | sed -n 's|^/app/backend/\.[^/ ]* ||p')"
+    if [[ -z "$PROD_STATE_DIR" || "$PROD_STATE_DIR" == *$'\n'* ]]; then
+      echo "Unable to identify the existing state directory. Set PROD_STATE_DIR in backend/.production.env." >&2
+      exit 1
+    fi
+  else
+    PROD_STATE_DIR="/var/lib/history-rag/backend/.history-rag"
+  fi
+fi
+export PROD_STATE_DIR
 PROD_KNOWLEDGE_DIR="${PROD_KNOWLEDGE_DIR:-/var/lib/history-rag/knowledge}"
 
 mkdir -p "$PROD_STATE_DIR" "$PROD_KNOWLEDGE_DIR" "$PROJECT_ROOT/logs"

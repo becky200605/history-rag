@@ -115,7 +115,7 @@ flowchart LR
 
 当前会话上传库，已有实现：
 
-- 存储位置：`backend/.deer-flow/threads/{thread_id}/user-data/uploads`
+- 存储位置：`backend/.history-rag/threads/{thread_id}/user-data/uploads`
 - 索引集合：`knowledge_base__thread__{thread_id}`
 - 用途：会话期临时资料、问答过程中的外部补充文档
 
@@ -123,7 +123,7 @@ flowchart LR
 
 新增个人知识库：
 
-- 存储位置建议：`backend/.deer-flow/users/{user_id}/knowledge/`
+- 存储位置建议：`backend/.history-rag/users/{user_id}/knowledge/`
 - 索引集合建议：`knowledge_base__user__{user_id}`
 - 用途：
   - 用户上传的长期个人资料
@@ -141,7 +141,7 @@ flowchart LR
 建议扩展 `backend/src/config/paths.py`，新增用户级目录：
 
 ```text
-backend/.deer-flow/
+backend/.history-rag/
 ├── threads/{thread_id}/...
 └── users/{user_id}/knowledge/
     ├── docs/

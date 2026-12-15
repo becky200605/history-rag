@@ -16,7 +16,7 @@ from src.config.paths import Paths
 
 _CONFIG_LOCK = threading.Lock()
 _CONFIGURED = False
-_ERROR_LOGGER_NAME = "deerflow.error_file"
+_ERROR_LOGGER_NAME = "history_rag.error_file"
 
 
 def _logs_dir() -> Path:

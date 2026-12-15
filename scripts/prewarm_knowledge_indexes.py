@@ -9,7 +9,7 @@ Usage (from project root):
     cd backend && uv run python ../scripts/prewarm_knowledge_indexes.py
 
 Or with explicit config:
-    DEER_FLOW_CONFIG_PATH=/path/to/config.yaml \\
+    HISTORY_RAG_CONFIG_PATH=/path/to/config.yaml \\
         cd backend && uv run python ../scripts/prewarm_knowledge_indexes.py
 """
 

@@ -9,7 +9,7 @@ from src.config.paths import Paths
 
 
 def test_search_keyword_documents_builds_missing_index_and_filters_short_paragraphs(tmp_path, monkeypatch) -> None:
-    paths = Paths(tmp_path / ".deer-flow")
+    paths = Paths(tmp_path / ".history-rag")
     monkeypatch.setattr(paths_module, "_paths", paths)
 
     docs_root = tmp_path / "knowledge" / "docs"
@@ -86,7 +86,7 @@ def test_search_keyword_documents_prioritizes_multi_term_coverage_over_single_te
     tmp_path,
     monkeypatch,
 ) -> None:
-    paths = Paths(tmp_path / ".deer-flow")
+    paths = Paths(tmp_path / ".history-rag")
     monkeypatch.setattr(paths_module, "_paths", paths)
 
     docs_root = tmp_path / "knowledge" / "docs"

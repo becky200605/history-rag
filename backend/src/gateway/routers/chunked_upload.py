@@ -15,6 +15,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
 from src.config.knowledge_base_config import get_knowledge_base_config
+from src.config.paths import get_paths
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +26,7 @@ CHUNK_SIZE = 5 * 1024 * 1024  # 5MB default chunk size
 
 def _get_uploads_temp_dir() -> Path:
     """Get the temporary directory for chunked uploads."""
-    cwd = Path(os.getcwd())
-    project_root = cwd.parent if cwd.name == "backend" else cwd
-    if not (project_root / "backend").exists():
-        project_root = cwd
-    return project_root / ".deer-flow" / "chunked-uploads"
+    return get_paths().base_dir / "chunked-uploads"
 
 
 def _get_upload_dir(upload_id: str) -> Path:

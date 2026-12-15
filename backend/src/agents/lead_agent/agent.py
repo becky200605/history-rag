@@ -122,7 +122,7 @@ def _create_todo_list_middleware(
 - The tool will keep control until the queued todo batches finish; do not plan a second orchestration loop outside the tool call
 """
 
-    # Custom prompts matching DeerFlow's style
+    # 为历史研究子代理配置任务提示
     system_prompt = f"""
 <todo_list_system>
 You have access to the `write_todos` tool to help you manage and track complex multi-step objectives.

@@ -70,7 +70,7 @@ knowledge/                 # 项目根目录下的知识文档目录
 ```
 
 > **注意**：Qdrant 自行管理数据持久化，无需手动管理索引文件。
-> - 内嵌模式：数据存储在 `backend/.deer-flow/qdrant/` 目录
+> - 内嵌模式：数据存储在 `backend/.history-rag/qdrant/` 目录
 > - 服务器模式：数据由 Qdrant 服务管理
 
 ### Qdrant 部署模式
@@ -109,7 +109,7 @@ knowledge_base:
     # 模式: "local" (内嵌模式) 或 "server" (客户端-服务器模式)
     mode: local
     # 内嵌模式的数据存储路径
-    local_path: .deer-flow/qdrant
+    local_path: .history-rag/qdrant
     # 服务器模式的连接配置（mode=server 时生效）
     url: http://localhost:6333
     api_key: null

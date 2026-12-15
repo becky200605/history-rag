@@ -1,0 +1,33 @@
+{
+  "values": {
+    "title": "如何比较两份财政史统计表",
+    "messages": [
+      {
+        "id": "demo-question",
+        "type": "human",
+        "content": "如何比较两份财政史统计表？"
+      },
+      {
+        "id": "demo-answer",
+        "type": "ai",
+        "content": "先核对统计时段、币制、单位、财政范围和收付口径。口径一致后再计算增减额或增幅。将原始数字和原文位置并列记录，方便复核。"
+      }
+    ],
+    "uploaded_files": [],
+    "artifacts": [],
+    "todos": []
+  },
+  "next": [],
+  "tasks": [],
+  "metadata": {
+    "thread_id": "4f7e318d-02c4-4624-843d-216259bb306d"
+  },
+  "created_at": null,
+  "checkpoint": {
+    "thread_id": "4f7e318d-02c4-4624-843d-216259bb306d",
+    "checkpoint_ns": "",
+    "checkpoint_id": "demo"
+  },
+  "parent_checkpoint": null,
+  "interrupts": []
+}

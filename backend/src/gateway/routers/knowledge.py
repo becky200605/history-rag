@@ -2799,10 +2799,13 @@ def get_knowledge_document_page_image(
 
     docs_root = get_global_docs_dir()
     file_path = docs_root / filename
+    if not file_path.is_file():
+        document = locate_document(thread_id=None, filename=filename)
+        if document:
+            file_path = docs_root / document.filename
     try:
         file_path = file_path.resolve()
-        docs_root_resolved = docs_root.resolve()
-        if not str(file_path).startswith(str(docs_root_resolved)):
+        if not file_path.is_relative_to(docs_root.resolve()):
             raise HTTPException(status_code=400, detail="Invalid filename")
     except HTTPException:
         raise

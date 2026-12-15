@@ -5,8 +5,6 @@
 https://github.com/user-attachments/assets/a8bcadc4-e040-4cf2-8fda-dd768b999c18
 
 > [!NOTE]
-> **财政历史智能知识库 2.0 是全新重写版本。** 与 v1 不共享代码。如果你在寻找原始的深度研究框架，它维护在 [`1.x` 分支](https://github.com/bytedance/deer-flow/tree/main-1.x) — 那里仍然欢迎贡献。活跃开发已转移到 2.0。
-
 ## 官方网站
 
 了解更多信息并查看**真实演示**。
@@ -29,7 +27,6 @@ https://github.com/user-attachments/assets/a8bcadc4-e040-4cf2-8fda-dd768b999c18
 - [Contributing](#contributing)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
-- [Star History](#star-history)
 
 ## Quick Start
 
@@ -38,13 +35,13 @@ https://github.com/user-attachments/assets/a8bcadc4-e040-4cf2-8fda-dd768b999c18
 1. **克隆仓库**
 
    ```bash
-   git clone https://github.com/bytedance/deer-flow.git
-   cd deer-flow
+   git clone https://github.com/becky200605/history-rag.git
+   cd history-rag
    ```
 
 2. **Generate local configuration files**
 
-   From the project root directory (`deer-flow/`), run:
+   From the project root directory (`history-rag/`), run:
 
    ```bash
    make config
@@ -270,10 +267,6 @@ A heartfelt thank you goes out to the core authors of `财政历史智能知识�
 
 Your unwavering commitment and expertise have been the driving force behind 财政历史智能知识库's success. We are honored to have you at the helm of this journey.
 
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=bytedance/deer-flow&type=Date)](https://star-history.com/#bytedance/deer-flow&Date)
-
 ## 对话响应速度配置
 
 默认在正文与参考文献完成后结束回答，再由页面独立请求建议问题；建议问题失败不会阻塞下一次提问。`config.yaml` 的 `suggestions.mode` 支持 `deferred`（默认）、`inline`（建议问题写入回答文本，兼容旧客户端）和 `disabled`。独立请求使用关闭思考的模型，`suggestions.model_name` 可单独指定，等待上限由 `timeout_seconds` 控制（默认 10 秒）。
@@ -285,6 +278,14 @@ Your unwavering commitment and expertise have been the driving force behind 财�
 知识库支持按目录浏览书籍卡片，在书籍详情中查看摘要、PDF 书签和已识别的章节目录。章节链接只使用能够核对的 PDF 页码；缺少对应关系时保留印刷页码，不猜测跳转位置。
 
 模型密钥通过环境变量提供；本地配置中的 `MINIMAX_API_KEY` 和 `DEEPSEEK_MODEL_API_KEY` 可放入 `backend/.env`。生产环境文件 `backend/.production.env`、`frontend/.production.env` 留在服务器上，不纳入版本控制。发布代码时保留服务器维护的模型列表、环境变量、数据库、知识库文件和 LangGraph 检查点挂载。
+
+## 本机状态目录
+
+本机应用使用 `.history-rag/` 保存运行状态。已有数据目录时，可通过 `HISTORY_RAG_HOME` 指向原目录，或将目录迁到新位置。若使用本地向量库，同时将 `QDRANT_LOCAL_PATH` 指向原索引目录。接入腾讯云时仍使用原 Qdrant 地址与集合。已有生产容器会复用已挂载的状态目录，也可通过 `PROD_STATE_DIR` 显式指定。
+
+## 持续集成
+
+GitHub Actions 在拉取请求、`main` 推送和手动触发时运行。检查包括 Python 后端测试、财政史服务的 Ruff 检查、Next.js 生产构建，以及 Shell 和 Compose 配置校验。全仓 Ruff 问题单独报告。测试和构建使用本地占位配置。
 
 ## 成员 C 的 Nexent 接入
 

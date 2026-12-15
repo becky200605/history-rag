@@ -415,7 +415,7 @@ def test_retriever_search_qdrant_filters_short_fragments(monkeypatch) -> None:
     monkeypatch.setattr(
         retriever,
         "_search_collection",
-        lambda collection_name, query, doc_ids=None, top_k=None: [
+        lambda collection_name, query, doc_ids=None, top_k=None, *, shared_only=False: [
             {
                 "content": "張之洞全集+-",
                 "score": 0.91,

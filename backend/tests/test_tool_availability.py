@@ -5,7 +5,17 @@ from src.config.extensions_config import ExtensionsConfig
 
 
 def test_repo_config_disables_file_write_tools(monkeypatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    for key, value in {
+        "OPENAI_API_KEY": "test-key",
+        "MINERU_GRPC_ENABLED": "false",
+        "MINERU_GRPC_TARGET": "127.0.0.1:50051",
+        "MINERU_GRPC_USE_TLS": "false",
+        "MINERU_MODEL_VERSION": "vlm",
+        "TRANSLATION_GRPC_ENABLED": "false",
+        "TRANSLATION_GRPC_TARGET": "127.0.0.1:50052",
+        "TRANSLATION_GRPC_USE_TLS": "false",
+    }.items():
+        monkeypatch.setenv(key, value)
     monkeypatch.setattr(
         ExtensionsConfig,
         "from_file",
@@ -66,7 +76,7 @@ def test_general_purpose_subagent_tool_allowlist() -> None:
     from src.subagents.builtins.general_purpose import GENERAL_PURPOSE_CONFIG
 
     allowed = set(GENERAL_PURPOSE_CONFIG.tools or [])
-    assert allowed == {"book_search", "knowledge_search", "knowledge_locate", "knowledge_checkpoint"}, (
+    assert allowed == {"knowledge_locate", "knowledge_checkpoint", "submit_task_result"}, (
         "general-purpose subagent must only have knowledge retrieval tools; "
         "sandbox/bash/file tools must be handled by the lead agent before delegating"
     )

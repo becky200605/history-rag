@@ -10,9 +10,9 @@ x-history-backend: &history-backend
     - ../config.yaml:/app/config.yaml:ro
     - ../skills:/app/skills:ro
     - ${HISTORY_KNOWLEDGE_DIR:-../knowledge}:/app/knowledge:ro
-    - history-state:/app/backend/.deer-flow
+    - history-state:/app/backend/.history-rag
   environment:
-    DEER_FLOW_HOME: /app/backend/.deer-flow
+    HISTORY_RAG_HOME: /app/backend/.history-rag
 services:
   mysql:
     image: mysql:8.0.39

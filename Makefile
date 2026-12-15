@@ -164,7 +164,7 @@ dev:
 	@-nginx -c $(PWD)/docker/nginx/nginx.local.conf -p $(PWD) -s quit 2>/dev/null || true
 	@sleep 1
 	@-pkill -9 nginx 2>/dev/null || true
-	@-./scripts/cleanup-containers.sh deer-flow-sandbox 2>/dev/null || true
+	@-./scripts/cleanup-containers.sh history-rag-sandbox 2>/dev/null || true
 	@sleep 1
 	@echo ""
 	@echo "=========================================="
@@ -186,7 +186,7 @@ dev:
 		sleep 1; \
 		pkill -9 nginx 2>/dev/null || true; \
 		echo "Cleaning up sandbox containers..."; \
-		./scripts/cleanup-containers.sh deer-flow-sandbox 2>/dev/null || true; \
+		./scripts/cleanup-containers.sh history-rag-sandbox 2>/dev/null || true; \
 		echo "✓ All services stopped"; \
 		exit 0; \
 	}; \
@@ -197,7 +197,7 @@ dev:
 	sleep 3; \
 	echo "✓ LangGraph server started on localhost:2024"; \
 	echo "Starting Gateway API..."; \
-	cd backend && DEER_FLOW_CONFIG_PATH="$(PWD)/config.yaml" uv run uvicorn src.gateway.app:app --host 0.0.0.0 --port 8001 > ../logs/gateway.log 2>&1 & \
+	cd backend && HISTORY_RAG_CONFIG_PATH="$(PWD)/config.yaml" uv run uvicorn src.gateway.app:app --host 0.0.0.0 --port 8001 > ../logs/gateway.log 2>&1 & \
 	sleep 3; \
 	if ! lsof -i :8001 -sTCP:LISTEN -t >/dev/null 2>&1; then \
 		echo "✗ Gateway API failed to start. Last log output:"; \
@@ -242,7 +242,7 @@ stop:
 	@sleep 1
 	@-pkill -9 nginx 2>/dev/null || true
 	@echo "Cleaning up sandbox containers..."
-	@-./scripts/cleanup-containers.sh deer-flow-sandbox 2>/dev/null || true
+	@-./scripts/cleanup-containers.sh history-rag-sandbox 2>/dev/null || true
 	@echo "✓ All services stopped"
 
 # Clean up
